@@ -1,5 +1,7 @@
 # Ekotone 3D — Interaktywne Demo & Symulacja Kwantowa Futra (GitHub)
 
+![Podgląd Ekotone 3D i Puffika w superpozycji kwantowej futra (para Bella |Φ+⟩)](./public/ekotone-preview.jpg)
+
 Publiczna wersja demonstracyjna pokazująca **interaktywnego Ekotone 3D (z Puffikiem)** oraz działającą na żywo **symulację superpozycji i splątania stanów kwantowych futra 3D**. Wszystkie prywatne, administracyjne i zaawansowane panele (Voice Studio, Konsola QPU-25, Terminal, Sklep, ustawienia) pozostają w trybie Demo ukryte oraz zablokowane, a scena uruchamia się automatycznie zaraz po załadowaniu strony.
 
 *Public GitHub demo showcasing **interactive Ekotone 3D (and Puffik)** alongside the live **3D Quantum Fur Superposition & Bell Entanglement Simulation**. All private, admin, and advanced modules (Voice Studio, QPU-25 Lab, Terminal, Shop, settings) remain hidden and locked in Demo mode, and the scene auto-starts immediately on page load.*
