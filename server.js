@@ -17,20 +17,110 @@ const HOST = '0.0.0.0';
 const DIST_DIR = path.join(__dirname, 'dist');
 const ROOT_DIR = fs.existsSync(DIST_DIR) ? DIST_DIR : __dirname;
 
-function readJsonBody(req) {
+const MAX_JSON_BYTES = 256 * 1024; // 256 KB hard cap on API JSON bodies
+const AUTH_WINDOW_MS = 5 * 60 * 1000;
+const AUTH_MAX_ATTEMPTS = 8;
+const authAttemptsByIp = new Map();
+
+function applySecurityHeaders(res, { isHtml = false } = {}) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  if (isHtml) {
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https: wss: blob:; worker-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'self'; form-action 'self';"
+    );
+  }
+}
+
+function getClientIp(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+function checkAuthRateLimit(req) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const entry = authAttemptsByIp.get(ip);
+  if (!entry || now > entry.resetAt) {
+    authAttemptsByIp.set(ip, { count: 1, resetAt: now + AUTH_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= AUTH_MAX_ATTEMPTS) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function isBlockedPrivateHost(rawHost) {
+  const h = String(rawHost || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (
+    h === 'localhost' ||
+    h === 'ip6-localhost' ||
+    h === 'metadata.google.internal' ||
+    h.endsWith('.internal') ||
+    h.endsWith('.local') ||
+    h === '::1' ||
+    h === '::' ||
+    h.startsWith('fc') ||
+    h.startsWith('fd') ||
+    h.startsWith('fe80:') ||
+    h.startsWith('::ffff:')
+  ) {
+    return true;
+  }
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a >= 224) return true;
+  }
+  return false;
+}
+
+function readJsonBody(req, maxBytes = MAX_JSON_BYTES) {
   return new Promise((resolve) => {
-    let body = '';
+    let size = 0;
+    let overflow = false;
+    const chunks = [];
     req.on('data', (chunk) => {
-      if (body.length < 1_000_000) body += chunk;
+      if (overflow) return;
+      size += chunk.length;
+      if (size > maxBytes) {
+        overflow = true;
+        chunks.length = 0;
+        resolve({ __tooLarge: true });
+        return;
+      }
+      chunks.push(chunk);
     });
     req.on('end', () => {
+      if (overflow) return;
       try {
-        resolve(JSON.parse(body || '{}'));
+        const raw = Buffer.concat(chunks).toString('utf8');
+        resolve(JSON.parse(raw || '{}'));
       } catch {
         resolve({});
       }
     });
+    req.on('error', () => resolve({}));
   });
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(payload));
 }
 
 const MIME_TYPES = {
@@ -56,9 +146,17 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
+  applySecurityHeaders(res);
   try {
     const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-    let pathname = decodeURIComponent(parsedUrl.pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(parsedUrl.pathname);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Bad Request');
+      return;
+    }
 
     if (pathname === '/healthz' || pathname === '/_ah/health') {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -67,79 +165,96 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/release/status' && req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, ...getReleaseStatus(req) }));
+      sendJson(res, 200, { success: true, ...getReleaseStatus(req) });
       return;
     }
 
     if (pathname === '/api/release/claim' && req.method === 'POST') {
-      readJsonBody(req).then((data) => {
+      const rl = checkAuthRateLimit(req);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, { success: false, error: 'Zbyt wiele prób. Spróbuj ponownie za chwilę.' });
+        return;
+      }
+      readJsonBody(req, 8 * 1024).then((data) => {
+        if (data?.__tooLarge) {
+          sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+          return;
+        }
         const claimed = claimFirstRunSecret(data.secret);
         if (!claimed.ok) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: claimed.reason }));
+          sendJson(res, 400, { success: false, error: claimed.reason });
           return;
         }
         const session = issueOwnerBearerToken('scrypt_claim');
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, ...session, ...getReleaseStatus(req), ownerAuthenticated: true }));
+        sendJson(res, 200, { success: true, ...session, ...getReleaseStatus(req), ownerAuthenticated: true });
       });
       return;
     }
 
     if (pathname === '/api/release/unlock' && req.method === 'POST') {
-      readJsonBody(req).then((data) => {
+      const rl = checkAuthRateLimit(req);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, { success: false, error: 'Zbyt wiele prób. Spróbuj ponownie za chwilę.' });
+        return;
+      }
+      readJsonBody(req, 8 * 1024).then((data) => {
+        if (data?.__tooLarge) {
+          sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+          return;
+        }
         const verified = verifySecretInput(data.secret);
         if (!verified.ok) {
-          res.writeHead(403, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: verified.reason }));
+          sendJson(res, 403, { success: false, error: verified.reason });
           return;
         }
         const session = issueOwnerBearerToken(verified.mode);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, ...session, ...getReleaseStatus(req), ownerAuthenticated: true }));
+        sendJson(res, 200, { success: true, ...session, ...getReleaseStatus(req), ownerAuthenticated: true });
       });
       return;
     }
 
     if (pathname === '/api/release/lock' && req.method === 'POST') {
       revokeBearerFromReq(req);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, ownerAuthenticated: false }));
+      sendJson(res, 200, { success: true, ownerAuthenticated: false });
       return;
     }
 
     if (pathname === '/api/release/sign-manifest' && req.method === 'POST') {
       if (!isOwnerAuthenticatedReq(req)) {
-        res.writeHead(401, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: 'Wymagana autoryzacja właściciela (Bearer token).' }));
+        sendJson(res, 401, { success: false, error: 'Wymagana autoryzacja właściciela (Bearer token).' });
         return;
       }
-      readJsonBody(req).then((data) => {
+      readJsonBody(req, 64 * 1024).then((data) => {
+        if (data?.__tooLarge) {
+          sendJson(res, 413, { success: false, error: 'Manifest jest zbyt duży.' });
+          return;
+        }
         const signed = signReleaseManifestPayload(data);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, ...signed }));
+        sendJson(res, 200, { success: true, ...signed });
       });
       return;
     }
 
     if (pathname === '/api/gemini/chat' && req.method === 'POST') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; });
-      req.on('end', async () => {
+      readJsonBody(req).then(async (data) => {
         try {
-          const { message, systemInstruction, history } = JSON.parse(body || '{}');
+          if (data?.__tooLarge) {
+            sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
+          }
+          const { message, systemInstruction, history } = data || {};
           const apiKey = process.env.GEMINI_API_KEY;
           const publicBlocked = getPublicReleaseMode() && !isOwnerAuthenticatedReq(req);
           if (publicBlocked || !apiKey) {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({
+            sendJson(res, 200, {
               success: false,
               fallback: true,
               error: publicBlocked
                 ? 'Public Demo Edition: endpoint AI zablokowany'
                 : 'GEMINI_API_KEY not configured'
-            }));
+            });
             return;
           }
           const { GoogleGenAI } = require('@google/genai');
@@ -178,11 +293,13 @@ const server = http.createServer((req, res) => {
 
     // Endpoint dedykowany dla wyspecjalizowanych subagentów (Scout, Synthesizer, Choreographer, Sentinel)
     if (pathname === '/api/gemini/agent' && req.method === 'POST') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; });
-      req.on('end', async () => {
+      readJsonBody(req).then(async (data) => {
         try {
-          const { agentRole, taskPrompt, contextData } = JSON.parse(body || '{}');
+          if (data?.__tooLarge) {
+            sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
+          }
+          const { agentRole, taskPrompt, contextData } = data || {};
           const apiKey = process.env.GEMINI_API_KEY;
           const publicBlocked = getPublicReleaseMode() && !isOwnerAuthenticatedReq(req);
           if (publicBlocked || !apiKey) {
@@ -228,16 +345,21 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    // Bezpieczne proxy przeglądarki (Ekotone Web Browser Fetch & CORS bypass)
+    // Bezpieczne proxy przeglądarki (Ekotone Web Browser Fetch — wyłączone w publicznym trybie demo)
     if (pathname === '/api/browser/fetch' && req.method === 'POST') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; });
-      req.on('end', async () => {
+      readJsonBody(req, 16 * 1024).then(async (data) => {
         try {
-          const { url } = JSON.parse(body || '{}');
+          if (getPublicReleaseMode() && !isOwnerAuthenticatedReq(req)) {
+            sendJson(res, 403, { success: false, error: 'Public Demo Edition: proxy przeglądarki jest zablokowane.' });
+            return;
+          }
+          if (data?.__tooLarge) {
+            sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
+          }
+          const { url } = data || {};
           if (!url || typeof url !== 'string') {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Brak wymaganego adresu URL' }));
+            sendJson(res, 400, { success: false, error: 'Brak wymaganego adresu URL' });
             return;
           }
 
@@ -245,36 +367,42 @@ const server = http.createServer((req, res) => {
           try {
             targetUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
           } catch {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Nieprawidłowy format adresu URL' }));
+            sendJson(res, 400, { success: false, error: 'Nieprawidłowy format adresu URL' });
             return;
           }
 
-          // Bezpieczeństwo: blokada localhost i adresów prywatnych sieci (SSRF guard)
-          const hostname = targetUrl.hostname.toLowerCase();
-          if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.endsWith('.internal')) {
-            res.writeHead(403, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Dostęp do sieci wewnętrznych i localhost jest zablokowany' }));
+          if (targetUrl.protocol !== 'http:' && targetUrl.protocol !== 'https:') {
+            sendJson(res, 400, { success: false, error: 'Dozwolone są wyłącznie adresy http:// oraz https://' });
+            return;
+          }
+
+          // Bezpieczeństwo: blokada localhost, metadanych chmury i adresów prywatnych IPv4/IPv6 (SSRF guard)
+          if (isBlockedPrivateHost(targetUrl.hostname)) {
+            sendJson(res, 403, { success: false, error: 'Dostęp do sieci wewnętrznych i localhost jest zablokowany' });
             return;
           }
 
           const fetchModule = globalThis.fetch ? globalThis.fetch : null;
           if (!fetchModule) {
-            res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Runtime fetch jest niedostępny' }));
+            sendJson(res, 500, { success: false, error: 'Runtime fetch jest niedostępny' });
             return;
           }
 
           const webRes = await fetch(targetUrl.toString(), {
             headers: {
-              'User-Agent': 'Mozilla/5.0 (compatible; EkotoneWebScout/2.0; +https://ekotone.ai)',
+              'User-Agent': 'Mozilla/5.0 (compatible; EkotoneWebScout/2.0)',
               'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
             },
-            redirect: 'follow',
+            redirect: 'manual',
             signal: AbortSignal.timeout(8000)
           });
 
-          const rawHtml = await webRes.text();
+          if (webRes.status >= 300 && webRes.status < 400) {
+            sendJson(res, 403, { success: false, error: 'Przekierowania HTTP są zablokowane ze względów bezpieczeństwa.' });
+            return;
+          }
+
+          const rawHtml = (await webRes.text()).slice(0, 512 * 1024);
 
           // Ekstrakcja tytułu, metadanych i oczyszczonego tekstu (Reader Mode)
           let title = targetUrl.hostname;
@@ -314,11 +442,13 @@ const server = http.createServer((req, res) => {
 
     // Analiza i ekstrakcja wiedzy z pobranej strony dla Ekotone (AI Knowledge Extraction)
     if (pathname === '/api/browser/extract' && req.method === 'POST') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; });
-      req.on('end', async () => {
+      readJsonBody(req).then(async (data) => {
         try {
-          const { url, title, textContent, userQuestion } = JSON.parse(body || '{}');
+          if (data?.__tooLarge) {
+            sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
+          }
+          const { url, title, textContent, userQuestion } = data || {};
           const apiKey = process.env.GEMINI_API_KEY;
           const publicBlocked = getPublicReleaseMode() && !isOwnerAuthenticatedReq(req);
           if (publicBlocked || !apiKey) {
@@ -369,15 +499,12 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
         try {
           let query = (parsedUrl.searchParams.get('q') || '').trim();
           if (req.method === 'POST') {
-            const rawBody = await new Promise((resolve) => {
-              let b = '';
-              req.on('data', chunk => { b += chunk; });
-              req.on('end', () => resolve(b));
-            });
-            try {
-              const json = JSON.parse(rawBody || '{}');
-              if (json.query) query = String(json.query).trim();
-            } catch {}
+            const json = await readJsonBody(req, 16 * 1024);
+            if (json?.__tooLarge) {
+              sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+              return;
+            }
+            if (json?.query) query = String(json.query).trim();
           }
 
           if (!query || query.length > 120) {
@@ -505,6 +632,9 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    if (ext === '.html') {
+      applySecurityHeaders(res, { isHtml: true });
+    }
 
     res.writeHead(200, {
       'Content-Type': contentType,

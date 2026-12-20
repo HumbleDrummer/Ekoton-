@@ -29,14 +29,14 @@ class OwnerSecurityEnclave {
     this.auditLogs = [];
     this.listeners = new Set();
     this.ownerProfile = {
-      name: 'Ekotone Open Demo',
-      email: 'demo@ekotone.example',
+      name: 'Ekotone 3D Project',
+      email: 'znakhumbledrummer@gmail.com',
       tenantId: 'ekotone_public_demo_v1',
       role: 'PUBLIC_DEMO_VISITOR',
       securityLevel: 'PUBLIC_LOCKED_DEFAULT',
-      license: 'MIT License (Copyright 2026 Ekotone Open Demo · demo@ekotone.example)',
-      creatorSignature: 'SIG_EKOTONE_PUBLIC_DEMO_V1',
-      coSignatureProfile: 'ECDSA-P384 + SHA-384 + MIT-EKOTONE-DEMO-V1',
+      license: 'Apache-2.0 + NOTICE Trademark Policy (Copyright 2026 Ekotone 3D Project · znakhumbledrummer@gmail.com)',
+      creatorSignature: 'SIG_EKOTONE_APACHE2_TRADEMARK_V2',
+      coSignatureProfile: 'ECDSA-P384 + SHA-384 + APACHE2-EKOTONE-TRADEMARK-V2',
       genesisTimestamp: '2026-03-01T00:00:00.000Z'
     };
 

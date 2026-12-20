@@ -140,9 +140,9 @@ async function renderSecurityInspectorContent() {
         <span class="sec-kpi-sub">${esc(snap.algorithm)}</span>
       </div>
       <div class="sec-kpi-card">
-        <span class="sec-kpi-k">DRUGI PODPIS + LICENCJA MIT</span>
-        <strong class="sec-kpi-v">${esc(snap.headCoSignature || 'P-384 + MIT')}</strong>
-        <span class="sec-kpi-sub">MIT SHA-256: ${esc((snap.mitLicenseSha256 || '').slice(0, 14))}…</span>
+        <span class="sec-kpi-k">DRUGI PODPIS + LICENCJA APACHE 2.0</span>
+        <strong class="sec-kpi-v">${esc(snap.headCoSignature || 'P-384 + APACHE-2.0')}</strong>
+        <span class="sec-kpi-sub">NOTICE SHA-256: ${esc((snap.mitLicenseSha256 || '').slice(0, 14))}…</span>
       </div>
       <div class="sec-kpi-card">
         <span class="sec-kpi-k">EFFICIENCY / VALUE-PER-TOKEN</span>
@@ -331,9 +331,9 @@ async function renderSecurityInspectorContent() {
     const snapNow = sovereignSignatureChain.getSnapshot();
     const certContent = `${MIT_LICENSE_TEXT}
 ===============================================================================
-DUAL CRYPTOGRAPHIC SIGNATURE CERTIFICATE (MIT-ZNAK-COSIGN-V2)
+DUAL CRYPTOGRAPHIC SIGNATURE CERTIFICATE (APACHE2-EKOTONE-TRADEMARK-V2)
 ===============================================================================
-MIT License SHA-256 : ${mitHash}
+NOTICE SHA-256      : ${mitHash}
 Primary Algorithm   : ${snapNow.algorithm}
 Co-Sign Algorithm   : ${snapNow.coAlgorithm}
 Head Block Seq      : #${snapNow.headBlock?.seq ?? 0}
@@ -342,10 +342,10 @@ Head Co-Signature   : ${snapNow.headCoSignature || 'genesis'}
 Primary Public JWK  : ${JSON.stringify(snapNow.publicKeyJwk || {})}
 Co-Signer P-384 JWK : ${JSON.stringify(snapNow.coPublicKeyJwk || {})}
 `;
-    downloadTextFile('EKOTONE-MIT-DUALSIG-LICENSE.txt', certContent, 'text/plain;charset=utf-8');
+    downloadTextFile('EKOTONE-APACHE2-DUALSIG-NOTICE.txt', certContent, 'text/plain;charset=utf-8');
     const out = body.querySelector('#sec-verify-result');
     if (out) {
-      out.textContent = `Pobrano Licencję MIT z podwójnym podpisem P-256 + P-384 (SHA-256: ${mitHash.slice(0, 14)}…).`;
+      out.textContent = `Pobrano pakiet Apache 2.0 + NOTICE z podwójnym podpisem P-256 + P-384 (SHA-256: ${mitHash.slice(0, 14)}…).`;
       out.style.color = '#34d399';
     }
   });

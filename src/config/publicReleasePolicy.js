@@ -676,7 +676,7 @@ class PublicReleasePolicy {
         label: g.label,
         locked: !this.isFeatureUnlocked(g.key)
       })),
-      githubFilesChecklist: ['.gitignore', '.env.example', 'README.md', 'LICENSE'],
+      githubFilesChecklist: ['.gitignore', '.env.example', 'README.md', 'LICENSE', 'NOTICE', 'TRADEMARKS.md', 'SECURITY.md', 'CONTRIBUTING.md'],
       generatedAt: new Date().toISOString()
     };
 

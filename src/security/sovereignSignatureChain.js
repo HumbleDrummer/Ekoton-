@@ -15,7 +15,7 @@ import { ownerEnclave } from './ownerEnclave.js';
 import { getMitLicenseSha256, MIT_COSIGN_PROTOCOL } from './mitLicenseData.js';
 
 const CHAIN_STORAGE_KEY = 'ekotone_sovereign_sig_chain_v1';
-const OWNER_IDENTITY_TAG = 'demo@ekotone.example';
+const OWNER_IDENTITY_TAG = 'znakhumbledrummer@gmail.com';
 const GENESIS_HASH = '0x0000e60704e05056e2e19c71a3e8f420b75d20260001';
 
 function toHex(bytes) {

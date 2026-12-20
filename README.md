@@ -45,6 +45,14 @@ Aby włączyć hosting online na GitHubie: **Settings → Pages → Source: GitH
 
 ---
 
-## Licencja / License
+## Licencja, Ochrona Znaku i Bezpieczeństwo / License, Trademarks & Security
 
-MIT — szczegóły w pliku [`LICENSE`](./LICENSE).
+Ten projekt jest objęty wielowarstwowym pakietem prawnym chroniącym zarówno kod, jak i **markę Ekotone oraz Puffik**:
+
+- **Kod źródłowy**: [`Apache License 2.0`](./LICENSE) *(z ochroną patentową i wyraźnym wyłączeniem znaków towarowych — Sekcja 6)*
+- **Atrybucja i zastrzeżenia**: [`NOTICE`](./NOTICE) *(wymagane zachowanie we wszystkich kopiach i forkach — Sekcja 4d)*
+- **Ochrona znaku i marki**: [`TRADEMARKS.md`](./TRADEMARKS.md) *(zasady używania nazw Ekotone, Ekotone 3D, Puffik, ikon i podglądu)*
+- **Zgłaszanie podatności**: [`SECURITY.md`](./SECURITY.md) *(poufny kanał bezpieczeństwa)*
+- **Współpraca i DCO**: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+
+Kontakt prawny i bezpieczeństwa: **znakhumbledrummer@gmail.com**

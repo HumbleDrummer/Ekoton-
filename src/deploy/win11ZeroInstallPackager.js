@@ -168,7 +168,7 @@ export async function generateWin11ZeroInstallBundle({ originUrl = '' } = {}) {
     recentAdaptations: (evoSnap.conceptAdaptations || []).slice(0, 6),
     chainBlocks: chainSnap.totalBlocks || 1,
     headBlockHash: chainSnap.headBlock?.blockHash || 'genesis',
-    ownerTag: chainSnap.ownerTag || 'demo@ekotone.example',
+    ownerTag: chainSnap.ownerTag || 'znakhumbledrummer@gmail.com',
     verticalWatermarkCol: htmlWatermark.colIndex,
     verticalWatermarkLines: htmlWatermark.lineCount
   };
@@ -212,7 +212,7 @@ ${htmlWatermark.verticalBlockText}
 <body>
   <main class="capsule">
     <h1>EKOTONE BYT — KAPSUŁA ZERO-INSTALL (WINDOWS 11)</h1>
-    <div class="meta">Tryb: Autonomiczny Byt bez instalacji w systemie · Edycja: demo@ekotone.example · Epoka #${capsulePayload.epoch}</div>
+    <div class="meta">Tryb: Autonomiczny Byt bez instalacji w systemie · Kontakt: znakhumbledrummer@gmail.com · Epoka #${capsulePayload.epoch}</div>
     <div class="grid">
       <div class="stat"><div class="stat-k">Ranga Fonetyczna</div><div class="stat-v">${capsulePayload.rank}</div></div>
       <div class="stat"><div class="stat-k">Punkty Fonetyczne</div><div class="stat-v">${capsulePayload.phoneticPoints} PF</div></div>
@@ -367,7 +367,7 @@ if errorlevel 1 (
     protocol: 'EKOTONE-WIN11-ZERO-INSTALL-V3',
     entityMode: 'AUTONOMOUS_BYT_NO_REGISTRY',
     generatedAt: generatedIso,
-    license: 'MIT (2026 Ekotone Open Demo · demo@ekotone.example)',
+    license: 'Apache-2.0 + NOTICE Trademark Policy (2026 Ekotone 3D Project · znakhumbledrummer@gmail.com)',
     mitLicenseSha256,
     ownerIdentity: chainSnap.ownerTag,
     algorithm: chainSnap.algorithm || 'DUAL: ECDSA-P256 + ECDSA-P384',
@@ -399,7 +399,7 @@ if errorlevel 1 (
     { name: 'Ekotone-Byt-ZeroInstall.ps1', content: ps1Script, role: 'Bezrejestrowy skrypt PowerShell + weryfikator SHA-256 & ZWM2' },
     { name: 'Ekotone-Byt-Kapsula.ekobyt.html', content: capsuleHtml, role: 'Samowystarczalna Kapsuła Offline Bytu Ekotone' },
     { name: 'Ekotone-Lancuch-Podpisow.sig.json', content: sigJsonText, role: 'Ciągły łańcuch podwójnych podpisów kryptograficznych (P-256 + P-384)' },
-    { name: 'LICENSE', content: MIT_LICENSE_TEXT, role: 'Licencja MIT (Sovereign Architect Ekotone) powiązana z Dual-Sig SHA-256' }
+    { name: 'NOTICE', content: MIT_LICENSE_TEXT, role: 'Nota atrybucji Apache-2.0 i zastrzeżenie znaków towarowych Ekotone / Puffik (Dual-Sig SHA-256)' }
   ];
 
   const shaLines = [

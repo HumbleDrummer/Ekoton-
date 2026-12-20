@@ -50,7 +50,7 @@ class AccountIntegrationsEngine {
     this.isSandbox = true;
     this.user = {
       name: 'Gwiezdny Podróżnik',
-      email: 'demo@ekotone.example',
+      email: 'znakhumbledrummer@gmail.com',
       avatarEmoji: '✨',
       starGemsBalance: 1250,
       loyaltyTier: 'Odkrywca Demo',

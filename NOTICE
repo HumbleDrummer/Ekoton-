@@ -1,0 +1,38 @@
+Ekotone 3D — Interactive Quantum Fur Simulation & Companion
+Copyright 2026 Ekotone 3D Project
+Author / Rights Holder Contact: znakhumbledrummer@gmail.com
+
+Licensed under the Apache License, Version 2.0 (see ./LICENSE).
+This NOTICE file is distributed pursuant to Section 4(d) of the Apache License,
+Version 2.0, and MUST be preserved in all redistributions and Derivative Works.
+
+-------------------------------------------------------------------------------
+TRADEMARK & BRAND RESERVATION NOTICE (Apache-2.0 Section 6)
+-------------------------------------------------------------------------------
+The names, marks, character designs, visual identities, logos, preview imagery,
+and product designations listed below are proprietary marks of the Ekotone 3D
+Project rights holder (znakhumbledrummer@gmail.com) and are NOT licensed under
+the Apache License, Version 2.0:
+
+  - "Ekotone"
+  - "Ekotone 3D"
+  - "Puffik"
+  - The Ekotone & Puffik character likeness, preview artwork, icons, and logos
+
+See ./TRADEMARKS.md for permitted nominative references, fork naming rules,
+and trademark licensing requests.
+
+-------------------------------------------------------------------------------
+ATTESTATION & EDITION METADATA
+-------------------------------------------------------------------------------
+License Identifier : Apache-2.0
+Trademark Policy   : TRADEMARKS.md (All brand rights reserved)
+Security Policy    : SECURITY.md
+Rights Contact     : znakhumbledrummer@gmail.com
+Edition Scope      : Ekotone 3D Public GitHub Edition
+-------------------------------------------------------------------------------
+
+THIRD-PARTY SOFTWARE
+--------------------
+This repository uses open-source dependencies (including Three.js, Vite, React,
+and D3) under their respective upstream licenses.
