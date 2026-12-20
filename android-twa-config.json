@@ -1,0 +1,45 @@
+{
+  "packageId": "ai.ekotone.app",
+  "host": "ekotone.local",
+  "name": "Ekotone",
+  "launcherName": "Ekotone",
+  "themeColor": "#0D0A18",
+  "themeColorDark": "#0D0A18",
+  "navigationColor": "#0D0A18",
+  "navigationColorDark": "#0D0A18",
+  "backgroundColor": "#0D0A18",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "public/pwa-512x512.png",
+  "maskableIconUrl": "public/pwa-maskable-512x512.png",
+  "shortcuts": [
+    {
+      "name": "Mochi-Puff 3D",
+      "shortName": "Mochi",
+      "url": "/",
+      "icon": "public/pwa-192x192.png"
+    }
+  ],
+  "webManifestUrl": "public/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "androidStudio": {
+    "minSdkVersion": 21,
+    "targetSdkVersion": 34,
+    "compileSdkVersion": 34,
+    "buildToolsVersion": "34.0.0",
+    "gradlePluginVersion": "8.3.0",
+    "androidBrowserHelperVersion": "2.5.0"
+  },
+  "creatorSignature": "SIG_SOV_ARCHITECT_SHA256_9c71a3e8f420b75d"
+}

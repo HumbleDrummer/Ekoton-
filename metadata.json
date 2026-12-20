@@ -1,0 +1,10 @@
+{
+  "name": "Ekotone",
+  "description": "Interactive 3D WebGL2/GPGPU fur physics and Marschner hair shading simulation across studio, multiverse, nature, and live AR camera environments with a 1-or-2 creature switch.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ekotone 3D — Symulacja Kwantowa Futra (Demo)</title>
+  <meta name="description" content="Interaktywne demo 3D: symulacja superpozycji i splątania stanów kwantowych futra Ekotone oraz Puffika (para Bella |Φ+⟩, prążki interferencyjne, kolaps dotykiem)." />
+  <meta property="og:title" content="Ekotone 3D — Symulacja Kwantowa Futra (Demo)" />
+  <meta property="og:description" content="Jednofunkcyjne publiczne demo 3D: superpozycja i splątanie kwantowe futra Ekotone i Puffika w czasie rzeczywistym." />
+  <meta name="theme-color" content="#07090e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ekotone" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Google+Sans:wght@400;500;600;700&family=Google+Sans+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <nav id="page-nav" aria-label="Przełącznik symulacji">
+    <a href="./index.html" class="nav-pill active">Ekotone 3D · Futro</a>
+    <a href="./grass.html" class="nav-pill">Malowanie Trawy GPU</a>
+  </nav>
+  <nav id="scene-nav" class="scene-nav-bar" aria-label="Wybór sceny"></nav>
+  <div id="canvas-container" aria-label="Interaktywna symulacja 3D Ekotone"></div>
+  <aside id="ui-root" aria-label="Panel materiałów, światła i symulacji"></aside>
+  <div id="hud-hint" aria-live="polite"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

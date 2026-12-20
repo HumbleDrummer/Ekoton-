@@ -1,0 +1,322 @@
+// Prezentacja Edycji Publicznej GitHub (Karta Powitalna, Pasek Reakcji 3D, Tryb Kino, Pocztówki PNG)
+import { t, getLang, subscribeLang } from '../config/i18n.js';
+
+const WELCOME_DISMISSED_KEY = 'ekotone_demo_welcome_dismissed_v1';
+
+export function initDemoShowcase(handlers = {}) {
+  let cinemaMode = false;
+  let sleeping = Boolean(handlers.initialSleeping);
+  let creaturesCount = Number(handlers.initialCreaturesCount) === 2 ? 2 : 1;
+  let toastDismissTimer = null;
+  if (document.body) {
+    document.body.dataset.cinemaManaged = '1';
+  }
+
+  // 1. Pasek Szybkich Reakcji i Póz Stworka
+  const poseDock = document.createElement('div');
+  poseDock.id = 'demo-pose-dock';
+  poseDock.className = 'demo-pose-dock';
+  poseDock.setAttribute('role', 'toolbar');
+  poseDock.setAttribute('aria-label', '3D Creature Pose & Reaction Dock');
+
+  const btnJoy = document.createElement('button');
+  btnJoy.type = 'button';
+  btnJoy.className = 'demo-dock-btn whitespace-nowrap';
+  btnJoy.addEventListener('click', () => handlers.onJoy?.());
+
+  const btnSalto = document.createElement('button');
+  btnSalto.type = 'button';
+  btnSalto.className = 'demo-dock-btn whitespace-nowrap';
+  btnSalto.addEventListener('click', () => handlers.onSalto?.());
+
+  const btnSleep = document.createElement('button');
+  btnSleep.type = 'button';
+  btnSleep.className = 'demo-dock-btn whitespace-nowrap';
+  const syncSleepBtn = () => {
+    btnSleep.textContent = sleeping ? t('dockWake') : t('dockSleep');
+    btnSleep.classList.toggle('is-active', sleeping);
+    btnSleep.setAttribute('aria-pressed', String(sleeping));
+  };
+  btnSleep.addEventListener('click', () => {
+    sleeping = !sleeping;
+    syncSleepBtn();
+    handlers.onToggleSleep?.(sleeping);
+  });
+
+  const btnWave = document.createElement('button');
+  btnWave.type = 'button';
+  btnWave.className = 'demo-dock-btn whitespace-nowrap';
+  btnWave.addEventListener('click', () => handlers.onWave?.());
+
+  const btnCreatures = document.createElement('button');
+  btnCreatures.type = 'button';
+  btnCreatures.className = 'demo-dock-btn is-creature whitespace-nowrap';
+  const syncCreaturesBtn = () => {
+    const two = creaturesCount === 2;
+    btnCreatures.textContent = two ? t('dockTwo') : t('dockOne');
+    btnCreatures.classList.toggle('is-active', two);
+    btnCreatures.setAttribute('aria-pressed', String(two));
+  };
+  btnCreatures.addEventListener('click', () => {
+    handlers.onToggleCreatures?.();
+  });
+
+  const btnPostcard = document.createElement('button');
+  btnPostcard.type = 'button';
+  btnPostcard.className = 'demo-dock-btn is-accent whitespace-nowrap';
+  btnPostcard.addEventListener('click', () => handlers.onCapturePostcard?.());
+
+  poseDock.appendChild(btnJoy);
+  poseDock.appendChild(btnSalto);
+  poseDock.appendChild(btnSleep);
+  poseDock.appendChild(btnWave);
+  poseDock.appendChild(btnCreatures);
+  poseDock.appendChild(btnPostcard);
+  document.body.appendChild(poseDock);
+
+  // 2. Pigułka Wyjścia z Trybu Kino
+  const cinemaExitPill = document.createElement('button');
+  cinemaExitPill.id = 'cinema-exit-pill';
+  cinemaExitPill.type = 'button';
+  cinemaExitPill.className = 'cinema-exit-pill whitespace-nowrap';
+  cinemaExitPill.addEventListener('click', () => setCinemaMode(false));
+  document.body.appendChild(cinemaExitPill);
+
+  // 3. Toast / Podgląd Pocztówki PNG
+  const postcardToast = document.createElement('div');
+  postcardToast.id = 'postcard-toast';
+  postcardToast.className = 'postcard-toast';
+  postcardToast.setAttribute('aria-live', 'polite');
+  postcardToast.hidden = true;
+  postcardToast.innerHTML = `
+    <img class="postcard-toast-thumb" alt="Ekotone 3D Postcard Preview" />
+    <div class="postcard-toast-meta">
+      <strong class="postcard-toast-title"></strong>
+      <span class="postcard-toast-filename font-mono"></span>
+      <div class="postcard-toast-actions">
+        <a class="postcard-download-link whitespace-nowrap" download="Ekotone-3D-Postcard.png"></a>
+        <button type="button" class="postcard-close-btn whitespace-nowrap"></button>
+      </div>
+    </div>
+  `;
+  const toastCloseBtn = postcardToast.querySelector('.postcard-close-btn');
+  toastCloseBtn?.addEventListener('click', () => {
+    postcardToast.hidden = true;
+    if (toastDismissTimer) clearTimeout(toastDismissTimer);
+  });
+  postcardToast.addEventListener('mouseenter', () => {
+    if (toastDismissTimer) clearTimeout(toastDismissTimer);
+  });
+  document.body.appendChild(postcardToast);
+
+  // 4. Karta Powitalna Demo (First-Visit Welcome Card)
+  let welcomeCard = null;
+
+  function renderWelcomeCardContent() {
+    if (!welcomeCard) return;
+    const lang = getLang();
+    welcomeCard.setAttribute('aria-label', t('welcomeTitle', lang));
+    welcomeCard.innerHTML = `
+      <div class="demo-welcome-shell">
+        <div class="demo-welcome-kicker font-mono">${t('welcomeKicker', lang)}</div>
+        <h2 class="demo-welcome-title">${t('welcomeTitle', lang)}</h2>
+        <p class="demo-welcome-subtitle">${t('welcomeSubtitle', lang)}</p>
+        <div class="demo-welcome-features">
+          <div class="demo-welcome-feature">
+            <strong>${t('welcomeF1Title', lang)}</strong>
+            <span>${t('welcomeF1Desc', lang)}</span>
+          </div>
+          <div class="demo-welcome-feature">
+            <strong>${t('welcomeF2Title', lang)}</strong>
+            <span>${t('welcomeF2Desc', lang)}</span>
+          </div>
+          <div class="demo-welcome-feature">
+            <strong>${t('welcomeF3Title', lang)}</strong>
+            <span>${t('welcomeF3Desc', lang)}</span>
+          </div>
+          <div class="demo-welcome-feature">
+            <strong>${t('welcomeF4Title', lang)}</strong>
+            <span>${t('welcomeF4Desc', lang)}</span>
+          </div>
+        </div>
+        <div class="demo-welcome-actions">
+          <button type="button" id="dw-btn-start" class="demo-welcome-primary whitespace-nowrap">
+            ${t('welcomeStart', lang)}
+          </button>
+          <button type="button" id="dw-btn-two" class="demo-welcome-sec whitespace-nowrap">
+            ${t('welcomeShowTwo', lang)}
+          </button>
+          <button type="button" id="dw-btn-ar" class="demo-welcome-sec whitespace-nowrap">
+            ${t('welcomeAR', lang)}
+          </button>
+          <button type="button" id="dw-btn-dismiss" class="demo-welcome-ghost whitespace-nowrap">
+            ${t('welcomeDismiss', lang)}
+          </button>
+        </div>
+      </div>
+    `;
+
+    welcomeCard.querySelector('#dw-btn-start')?.addEventListener('click', () => closeWelcomeCard(false));
+    welcomeCard.querySelector('#dw-btn-two')?.addEventListener('click', () => {
+      handlers.onSetCreaturesCount?.(2);
+      closeWelcomeCard(false);
+    });
+    welcomeCard.querySelector('#dw-btn-ar')?.addEventListener('click', () => {
+      handlers.onSelectAR?.();
+      closeWelcomeCard(false);
+    });
+    welcomeCard.querySelector('#dw-btn-dismiss')?.addEventListener('click', () => closeWelcomeCard(true));
+  }
+
+  function closeWelcomeCard(rememberDismiss = false) {
+    if (rememberDismiss && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(WELCOME_DISMISSED_KEY, '1');
+      } catch {}
+    }
+    if (welcomeCard) {
+      welcomeCard.remove();
+      welcomeCard = null;
+    }
+  }
+
+  function openWelcomeCard() {
+    if (welcomeCard) return;
+    welcomeCard = document.createElement('div');
+    welcomeCard.id = 'demo-welcome-card';
+    welcomeCard.className = 'demo-welcome-backdrop';
+    welcomeCard.setAttribute('role', 'dialog');
+    welcomeCard.setAttribute('aria-modal', 'true');
+    welcomeCard.addEventListener('click', (e) => {
+      if (e.target === welcomeCard) closeWelcomeCard(false);
+    });
+    renderWelcomeCardContent();
+    document.body.appendChild(welcomeCard);
+  }
+
+  function applyShowcaseLanguage() {
+    const lang = getLang();
+    btnJoy.textContent = t('dockJoy', lang);
+    btnSalto.textContent = t('dockSalto', lang);
+    syncSleepBtn();
+    btnWave.textContent = t('dockWave', lang);
+    syncCreaturesBtn();
+    btnPostcard.textContent = t('dockPostcard', lang);
+    btnPostcard.title = lang === 'en' ? 'Capture PNG postcard from 3D scene' : 'Zrób pamiątkową pocztówkę PNG ze sceny 3D';
+    cinemaExitPill.textContent = t('cinemaExit', lang);
+
+    const toastTitle = postcardToast.querySelector('.postcard-toast-title');
+    const toastDl = postcardToast.querySelector('.postcard-download-link');
+    const toastClose = postcardToast.querySelector('.postcard-close-btn');
+    if (toastTitle) toastTitle.textContent = t('postcardReady', lang);
+    if (toastDl) toastDl.textContent = t('postcardDownload', lang);
+    if (toastClose) toastClose.textContent = t('postcardClose', lang);
+
+    if (welcomeCard) {
+      renderWelcomeCardContent();
+    }
+  }
+
+  applyShowcaseLanguage();
+  const unsubLang = subscribeLang(() => applyShowcaseLanguage());
+
+  function setCinemaMode(active) {
+    cinemaMode = Boolean(active);
+    document.body.classList.toggle('cinema-mode-active', cinemaMode);
+    handlers.onCinemaModeChange?.(cinemaMode);
+    return cinemaMode;
+  }
+
+  function toggleCinemaMode() {
+    return setCinemaMode(!cinemaMode);
+  }
+
+  function onKeyDown(e) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) {
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (cinemaMode) {
+        e.preventDefault();
+        setCinemaMode(false);
+      } else if (welcomeCard) {
+        e.preventDefault();
+        closeWelcomeCard(false);
+      }
+      return;
+    }
+    if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const hasOpenDialog = Boolean(document.querySelector('.rg-modal-backdrop, .demo-welcome-backdrop'));
+      if (!hasOpenDialog) {
+        e.preventDefault();
+        toggleCinemaMode();
+      }
+    }
+  }
+  window.addEventListener('keydown', onKeyDown);
+
+  let alreadyDismissed = false;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      alreadyDismissed = localStorage.getItem(WELCOME_DISMISSED_KEY) === '1';
+    } catch {}
+  }
+  if (!alreadyDismissed && handlers.autoOpenWelcome !== false) {
+    setTimeout(() => {
+      if (!document.querySelector('.rg-modal-backdrop')) {
+        openWelcomeCard();
+      }
+    }, 380);
+  }
+
+  return {
+    setCinemaMode,
+    toggleCinemaMode,
+    isCinemaMode: () => cinemaMode,
+    setSleepState(isSleep) {
+      const next = Boolean(isSleep);
+      if (sleeping !== next) {
+        sleeping = next;
+        syncSleepBtn();
+      }
+    },
+    setCreaturesCount(count) {
+      const next = Number(count) === 2 ? 2 : 1;
+      if (creaturesCount !== next) {
+        creaturesCount = next;
+        syncCreaturesBtn();
+      }
+    },
+    openWelcomeCard,
+    closeWelcomeCard,
+    showPostcardToast(dataUrl, filename = `${t('postcardFilePrefix')}.png`) {
+      const thumb = postcardToast.querySelector('.postcard-toast-thumb');
+      const nameEl = postcardToast.querySelector('.postcard-toast-filename');
+      const dlLink = postcardToast.querySelector('.postcard-download-link');
+      if (thumb) thumb.src = dataUrl;
+      if (nameEl) nameEl.textContent = filename;
+      if (dlLink) {
+        dlLink.href = dataUrl;
+        dlLink.download = filename;
+      }
+      postcardToast.hidden = false;
+      if (toastDismissTimer) clearTimeout(toastDismissTimer);
+      toastDismissTimer = setTimeout(() => {
+        postcardToast.hidden = true;
+      }, 9000);
+    },
+    dispose() {
+      if (document.body) {
+        delete document.body.dataset.cinemaManaged;
+      }
+      unsubLang?.();
+      window.removeEventListener('keydown', onKeyDown);
+      if (toastDismissTimer) clearTimeout(toastDismissTimer);
+      poseDock.remove();
+      cinemaExitPill.remove();
+      postcardToast.remove();
+      welcomeCard?.remove();
+    }
+  };
+}

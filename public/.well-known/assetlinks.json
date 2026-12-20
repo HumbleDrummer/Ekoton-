@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ai.ekotone.app",
+      "sha256_cert_fingerprints": [
+        "9C:71:A3:E8:F4:20:B7:5D:8A:2B:4E:9F:10:33:57:C2:6A:88:91:DE:3F:B4:72:00:1E:5A:CC:B9:44:81:DF:77"
+      ]
+    }
+  }
+]
