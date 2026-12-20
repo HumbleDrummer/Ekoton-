@@ -17035,7 +17035,7 @@ body.cinema-mode-active #ekotone-holo-loop-deck {
 }
 
 /* ============================================================================
-   Strict Single-Feature Demo Lock (Max 1 Feature: Live Quantum Fur Sim 3D)
+   Public GitHub Demo (Live Quantum Fur Sim 3D + Interactive Ekotone Play Dock)
    ============================================================================ */
 body.single-feature-quantum-demo #page-nav,
 body.single-feature-quantum-demo #scene-nav,
@@ -17043,9 +17043,7 @@ body.single-feature-quantum-demo #btn-wider-menu,
 body.single-feature-quantum-demo #ui-root,
 body.single-feature-quantum-demo #hud-hint,
 body.single-feature-quantum-demo #mobile-floating-bar,
-body.single-feature-quantum-demo #demo-pose-dock,
 body.single-feature-quantum-demo #demo-welcome-card,
-body.single-feature-quantum-demo #cinema-exit-pill,
 body.single-feature-quantum-demo #ekotone-lang-switch,
 body.single-feature-quantum-demo #ekotone-speech-bubble-3d,
 body.single-feature-quantum-demo #ekotone-persistent-hud,
@@ -17060,8 +17058,52 @@ body.single-feature-quantum-demo #ekotone-pwa-install-banner {
   pointer-events: none !important;
 }
 
+body.single-feature-quantum-demo #demo-pose-dock {
+  display: inline-flex !important;
+  top: 14px;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 940;
+  max-width: calc(100vw - 24px);
+  background: rgba(7, 9, 14, 0.86);
+  border-color: #1e293b;
+}
+
+body.single-feature-quantum-demo .postcard-toast {
+  top: 66px;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+body.cinema-mode-active #ekotone-quantum-fur-hud {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 body.single-feature-quantum-demo .qfh-dock {
   bottom: 14px;
+}
+
+@media (max-width: 768px) {
+  body.single-feature-quantum-demo #demo-pose-dock {
+    top: 10px;
+    max-width: calc(100vw - 16px);
+    padding: 5px 6px;
+  }
+
+  body.single-feature-quantum-demo #demo-pose-dock .demo-dock-btn {
+    min-height: 44px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+
+  body.single-feature-quantum-demo .postcard-toast {
+    top: 72px;
+    width: calc(100vw - 24px);
+  }
 }
 
 @media (max-width: 720px) {

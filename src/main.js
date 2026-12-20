@@ -1507,7 +1507,8 @@ function capturePostcardPNG() {
   }
 }
 
-const demoShowcase = singleFeatureQuantumDemo ? null : initDemoShowcase({
+const demoShowcase = initDemoShowcase({
+  autoOpenWelcome: !singleFeatureQuantumDemo,
   initialSleeping: creature.isSleeping(),
   initialCreaturesCount: publicReleasePolicy.getCreaturesCount(),
   onJoy: () => {
@@ -1655,6 +1656,7 @@ function isEventOnUIOverlay(e) {
       e.target.closest('#ekotone-release-gate-modal') ||
       e.target.closest('#ekotone-voice-studio-modal') ||
       e.target.closest('#ekotone-quantum-lab-modal') ||
+      e.target.closest('#ekotone-quantum-fur-hud') ||
       e.target.closest('#ekotone-shortcuts-modal'))
   );
 }
@@ -1885,7 +1887,15 @@ window.addEventListener('pointerup', (e) => {
       lastCompanionUpTime = isDouble ? 0 : nowC;
       if (quantumController.isFurSimulationActive()) {
         triggerSceneQuantumCollapse('Puffik');
-        if (singleFeatureQuantumDemo) return;
+        if (singleFeatureQuantumDemo) {
+          if (isDouble) {
+            miniCompanion.triggerMiniPirouette?.();
+          } else {
+            miniCompanion.triggerBoop?.();
+          }
+          boopShockwave = Math.max(boopShockwave, 0.72);
+          return;
+        }
       } else {
         if (isDouble) {
           miniCompanion.triggerMiniPirouette();
@@ -1963,7 +1973,11 @@ window.addEventListener('pointerup', (e) => {
       lastPointerUpTime = now;
       if (quantumController.isFurSimulationActive()) {
         triggerSceneQuantumCollapse('Ekotone');
-        if (singleFeatureQuantumDemo) return;
+        if (singleFeatureQuantumDemo) {
+          creature.triggerBoop();
+          boopShockwave = Math.min(1.6, 1.0 * touchSensitivity);
+          return;
+        }
       } else {
         creature.triggerBoop();
         boopShockwave = Math.min(1.6, 1.0 * touchSensitivity);
@@ -2638,11 +2652,39 @@ if (singleFeatureQuantumDemo) {
 const SHORTCUT_ENV_ORDER = ['studio', 'multiverse', 'meadow', 'highrise', 'ar'];
 
 window.addEventListener('keydown', (e) => {
-  if (singleFeatureQuantumDemo) {
-    return;
-  }
   const tag = (document.activeElement?.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) {
+    return;
+  }
+  if (singleFeatureQuantumDemo) {
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      const starPos = (cosmicCompanion && cosmicCompanion.getCorePosition) ? cosmicCompanion.getCorePosition() : null;
+      creature.triggerSalto('frontflip', starPos, () => {
+        boopShockwave = 1.0;
+      });
+      if (miniCompanion.isVisible()) {
+        miniCompanion.triggerMiniPirouette?.();
+      }
+      return;
+    }
+    if (e.code === 'KeyC') {
+      e.preventDefault();
+      const nextCount = publicReleasePolicy.toggleCreaturesCount();
+      const twoCreatures = nextCount === 2;
+      miniCompanion.setVisible(twoCreatures);
+      if (twoCreatures) miniCompanion.triggerSummonHop?.();
+      demoShowcase?.setCreaturesCount(nextCount);
+      return;
+    }
+    if (e.code === 'KeyP') {
+      e.preventDefault();
+      capturePostcardPNG();
+      return;
+    }
     return;
   }
   if (e.key === 'Escape' && isShortcutsModalOpen()) {

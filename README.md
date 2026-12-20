@@ -1,22 +1,23 @@
-# Ekotone 3D — Symulacja Kwantowa Futra (Demo GitHub)
+# Ekotone 3D — Interaktywne Demo & Symulacja Kwantowa Futra (GitHub)
 
-Publiczna wersja demonstracyjna ograniczona ściśle do **jednej funkcji**: **Symulacji superpozycji i splątania stanów kwantowych futra 3D** dla Ekotone i Puffika. Wszystkie pozostałe panele, menu i narzędzia aplikacji są w trybie Demo ukryte oraz zablokowane, a symulacja uruchamia się automatycznie zaraz po załadowaniu strony.
+Publiczna wersja demonstracyjna pokazująca **interaktywnego Ekotone 3D (z Puffikiem)** oraz działającą na żywo **symulację superpozycji i splątania stanów kwantowych futra 3D**. Wszystkie prywatne, administracyjne i zaawansowane panele (Voice Studio, Konsola QPU-25, Terminal, Sklep, ustawienia) pozostają w trybie Demo ukryte oraz zablokowane, a scena uruchamia się automatycznie zaraz po załadowaniu strony.
 
-*Public GitHub demo strictly scoped to **one feature**: live **3D Quantum Fur Superposition & Bell Entanglement Simulation** for Ekotone & Puffik. All other menus, modals, and modules are hidden and locked in Demo mode, and the simulation auto-starts immediately on page load.*
+*Public GitHub demo showcasing **interactive Ekotone 3D (and Puffik)** alongside the live **3D Quantum Fur Superposition & Bell Entanglement Simulation**. All private, admin, and advanced modules (Voice Studio, QPU-25 Lab, Terminal, Shop, settings) remain hidden and locked in Demo mode, and the scene auto-starts immediately on page load.*
 
 ---
 
-## Zakres Demo (1 funkcja) / Scope (1 Feature)
+## Co jest dostępne w Demo / What's Included
 
+### 1. Interaktywny Ekotone 3D (górny pasek + scena)
+- **Obrót, zoom i głaskanie futra 3D** myszą lub dotykiem bezpośrednio na scenie.
+- **Pasek szybkich reakcji i zabaw**: `Radość`, `Salto 360°` (`Space`), `Drzemka / Obudź`, `Fala wiatru`, przełącznik `1 Stworek / 2 Stworki` (`C`) oraz **Pocztówka PNG** (`P`).
+- **Tryb Kino** (`H` / `ESC`) ukrywający oba paski dla czystego podglądu 3D.
+- **Podwójne kliknięcie** w Ekotone (salto) lub Puffika (piruet) oraz kliknięcie wywołujące radosną reakcję i kolaps stanu.
+
+### 2. Symulacja Kwantowa Futra 3D (dolny pasek)
 - **Auto-start pary Bella `|Φ+⟩`** z Ekotone i Puffikiem oraz mostem optycznym 3D łączącym oba stworzenia.
 - **Efekty shaderowe GLSL na futrze**: dualne barwy stanów własnych `|0⟩` (cyjan) / `|1⟩` (bursztyn), prążki interferencyjne fazy, drgania harmoniczne Rabiego i błysk kolapsu.
-- **Kompaktowy pasek HUD u dołu ekranu**:
-  - Play / Pauza ewolucji
-  - 4 reżimy kwantowe: `Superpozycja`, `Bell |Φ+⟩`, `GHZ 4Q`, `Dekoherecja`
-  - Suwak częstości napędu `Ω_R` i przełącznik automatycznej rekoherencji
-  - Telemetria `S_CHSH`, `S(ρ)`, `T₂`, rozkład `q₀` / `q₁`
-  - Przycisk **Kolaps `|ψ⟩`** oraz bezpośredni kolaps kliknięciem Ekotone lub Puffika w 3D
-  - Przycisk zwijania / rozwijania paska (`▾ / ▴`) na mniejszych ekranach
+- **Sterowanie i telemetria**: Play / Pauza, 4 reżimy (`Superpozycja`, `Bell |Φ+⟩`, `GHZ 4Q`, `Dekoherecja`), suwak `Ω_R`, automatyczna rekoherencja, odczyty `S_CHSH`, `S(ρ)`, `T₂`, rozkład `q₀` / `q₁` oraz przycisk **Kolaps `|ψ⟩`**.
 
 ---
 
@@ -28,7 +29,7 @@ npm run verify
 npm start
 ```
 
-Otwórz: `http://localhost:3000` *(domyślnie aktywny jest tryb `PUBLIC_RELEASE_MODE=true` prezentujący wyłącznie jednofunkcyjne demo).*
+Otwórz: `http://localhost:3000` *(domyślnie aktywny jest tryb `PUBLIC_RELEASE_MODE=true`).*
 
 ---
 

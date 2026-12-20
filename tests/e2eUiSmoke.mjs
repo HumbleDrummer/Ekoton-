@@ -83,17 +83,38 @@ async function runE2E() {
     await page.waitForSelector('body.single-feature-quantum-demo', { timeout: 30000 });
     await page.waitForSelector('#ekotone-quantum-fur-hud', { state: 'visible', timeout: 20000 });
 
-    // Verify all other UI panels & navigation are hidden/locked
-    for (const sel of ['#page-nav', '#scene-nav', '#btn-wider-menu', '#ui-root', '#mobile-floating-bar', '#demo-pose-dock', '#demo-welcome-card']) {
+    // Verify private/admin UI panels & welcome card are hidden/locked
+    for (const sel of ['#page-nav', '#scene-nav', '#btn-wider-menu', '#ui-root', '#mobile-floating-bar', '#demo-welcome-card']) {
       const visible = await page.locator(sel).isVisible().catch(() => false);
-      assert.equal(visible, false, `Non-demo element ${sel} must be hidden in single-feature demo mode`);
+      assert.equal(visible, false, `Non-demo element ${sel} must be hidden in demo mode`);
     }
 
-    // Verify QPU Lab & Close buttons are omitted in strict single-feature demo
-    assert.equal(await page.locator('#qfh-btn-open-lab').count(), 0, 'QPU Lab button must not appear in 1-feature demo');
-    assert.equal(await page.locator('#qfh-btn-close').count(), 0, 'Close button must not appear in 1-feature demo');
+    // Verify Ekotone interactive play dock is visible at top and does not overlap bottom quantum HUD
+    await page.waitForSelector('#demo-pose-dock', { state: 'visible', timeout: 10000 });
+    const deskDockBox = await page.locator('#demo-pose-dock').boundingBox();
+    const deskQfhBox = await page.locator('#ekotone-quantum-fur-hud').boundingBox();
+    assert(deskDockBox && deskQfhBox && deskDockBox.y + deskDockBox.height < deskQfhBox.y, 'Top Ekotone dock must not overlap bottom quantum HUD on desktop');
 
-    // Verify blocked shortcuts do not open other modals
+    // Verify QPU Lab & Close buttons are omitted in public demo
+    assert.equal(await page.locator('#qfh-btn-open-lab').count(), 0, 'QPU Lab button must not appear in public demo');
+    assert.equal(await page.locator('#qfh-btn-close').count(), 0, 'Close button must not appear in public demo');
+
+    // Verify Ekotone pose button interaction works (toggle sleep on/off)
+    const sleepBtn = page.locator('#demo-pose-dock button').nth(2);
+    await sleepBtn.click();
+    await page.waitForTimeout(120);
+    assert.equal(await sleepBtn.getAttribute('aria-pressed'), 'true', 'Sleep toggle must activate');
+    await sleepBtn.click();
+    await page.waitForTimeout(120);
+    assert.equal(await sleepBtn.getAttribute('aria-pressed'), 'false', 'Sleep toggle must deactivate');
+
+    // Verify Cinema Mode (H) hides both docks and ESC restores them
+    await page.keyboard.press('KeyH');
+    await page.waitForSelector('body.cinema-mode-active', { timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('body:not(.cinema-mode-active)', { timeout: 3000 });
+
+    // Verify blocked shortcuts do not open private modals
     await page.keyboard.press('Shift+KeyV');
     await page.keyboard.press('Shift+KeyQ');
     await page.keyboard.press('Shift+Slash');
@@ -139,18 +160,21 @@ async function runE2E() {
 
     await mobilePage.goto(BASE_URL, { waitUntil: 'load', timeout: 45000 });
     await mobilePage.waitForSelector('#ekotone-quantum-fur-hud', { state: 'visible', timeout: 30000 });
+    await mobilePage.waitForSelector('#demo-pose-dock', { state: 'visible', timeout: 10000 });
 
     const collapseBox = await mobilePage.locator('#qfh-btn-collapse').boundingBox();
     assert(collapseBox && collapseBox.height >= 44, 'Mobile quantum collapse button must be >= 44px');
     const hudBox = await mobilePage.locator('#ekotone-quantum-fur-hud').boundingBox();
     assert(hudBox && hudBox.x >= 0 && hudBox.x + hudBox.width <= 391, 'Mobile HUD must fit inside 390px viewport');
+    const mobDockBox = await mobilePage.locator('#demo-pose-dock').boundingBox();
+    assert(mobDockBox && mobDockBox.y + mobDockBox.height < hudBox.y, 'Mobile top Ekotone dock must not overlap bottom quantum HUD');
 
     await mobileCtx.close();
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors detected:\n${pageErrors.join('\n')}`);
     assert.equal(fatalConsoleErrors.length, 0, `Console errors detected:\n${fatalConsoleErrors.join('\n')}`);
 
-    console.log('--- E2E SINGLE-FEATURE QUANTUM FUR DEMO SMOKE TEST PASSED (DESKTOP + MOBILE) ---');
+    console.log('--- E2E EKOTONE + QUANTUM FUR DEMO SMOKE TEST PASSED (DESKTOP + MOBILE) ---');
   } catch (err) {
     console.error('Captured pageErrors:', pageErrors);
     console.error('Captured consoleErrors:', fatalConsoleErrors);
