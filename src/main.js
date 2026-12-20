@@ -1419,11 +1419,13 @@ polishKnowledgeEngine.seedPromise.then(async () => {
   } catch {}
 }).catch(() => {});
 
-// Inicjalizacja PWA & Instalatora Android
-initPWAInstallManager();
+if (!singleFeatureQuantumDemo) {
+  // Inicjalizacja PWA & Instalatora Android
+  initPWAInstallManager();
 
-// Inicjalizacja automatycznego zanikania interfejsu (Auto-Fade UI)
-initUIAutoFadeManager();
+  // Inicjalizacja automatycznego zanikania interfejsu (Auto-Fade UI)
+  initUIAutoFadeManager();
+}
 
 function capturePostcardPNG() {
   try {
@@ -1511,6 +1513,9 @@ const demoShowcase = initDemoShowcase({
   autoOpenWelcome: !singleFeatureQuantumDemo,
   initialSleeping: creature.isSleeping(),
   initialCreaturesCount: publicReleasePolicy.getCreaturesCount(),
+  initialEnvironment: simState.environment,
+  initialHairstyle: simState.hairstyle,
+  initialPlasmaMode: simState.plasmaMode,
   onJoy: () => {
     creature.triggerBoop();
     boopShockwave = 1.0;
@@ -1578,6 +1583,42 @@ const demoShowcase = initDemoShowcase({
     applyEnvironmentPreset('ar');
     ui.syncUI();
   },
+  onSelectEnvironment: (envId) => {
+    const SAFE_DEMO_ENVS = new Set(['studio', 'multiverse', 'meadow', 'highrise']);
+    if (!SAFE_DEMO_ENVS.has(envId)) return;
+    applyEnvironmentPreset(envId);
+    ui.setActiveEnvironment?.(envId);
+    ui.syncUI();
+  },
+  onTrick: (trickId) => {
+    const allowed = new Set(['frontflip', 'corkscrew', 'starDance']);
+    const saltoType = allowed.has(trickId) ? trickId : 'frontflip';
+    const starPos = (cosmicCompanion && cosmicCompanion.getCorePosition) ? cosmicCompanion.getCorePosition() : null;
+    creature.triggerSalto(saltoType, starPos, () => {
+      boopShockwave = 1.0;
+      if (saltoType === 'starDance' && cosmicCompanion && cosmicCompanion.triggerCosmicDance) {
+        cosmicCompanion.triggerCosmicDance();
+      }
+    });
+    if (miniCompanion.isVisible()) {
+      miniCompanion.triggerMiniPirouette?.();
+    }
+  },
+  onSelectHairstyle: (styleId) => {
+    const safeId = Math.max(0, Math.min(3, Number(styleId) || 0));
+    simState.hairstyle = safeId;
+    furSystem.setHairstyle(safeId);
+    ui.setHairstyleActive?.(safeId);
+  },
+  onTogglePlasma: (active) => {
+    const next = Boolean(active);
+    simState.plasmaMode = next;
+    furSystem.setPlasmaMode(next);
+    ui.setPlasmaModeActive?.(next);
+  },
+  onResetCamera: () => {
+    applyCameraFramingForEnvironment(simState.environment);
+  },
   onCapturePostcard: () => {
     capturePostcardPNG();
   },
@@ -1643,6 +1684,7 @@ function isEventOnUIOverlay(e) {
       e.target.closest('#mobile-floating-bar') ||
       e.target.closest('#mobile-sheet-backdrop') ||
       e.target.closest('#demo-pose-dock') ||
+      e.target.closest('#demo-play-tray') ||
       e.target.closest('#demo-welcome-card') ||
       e.target.closest('#cinema-exit-pill') ||
       e.target.closest('#postcard-toast') ||
@@ -2124,10 +2166,12 @@ function applyPersonalizationSetting(section, key, value) {
       simState.plasmaMode = Boolean(value);
       furSystem.setPlasmaMode(simState.plasmaMode);
       ui.setPlasmaModeActive(simState.plasmaMode);
+      demoShowcase?.setPlasmaMode(simState.plasmaMode);
     } else if (key === 'hairstyle') {
       simState.hairstyle = Number(value) || 0;
       furSystem.setHairstyle(simState.hairstyle);
       ui.setHairstyleActive(simState.hairstyle);
+      demoShowcase?.setActiveHairstyle(simState.hairstyle);
     }
   } else if (section === 'physics') {
     if (key === 'windStrength') {
@@ -2683,6 +2727,23 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyP') {
       e.preventDefault();
       capturePostcardPNG();
+      return;
+    }
+    if (e.code === 'KeyR') {
+      e.preventDefault();
+      applyCameraFramingForEnvironment(simState.environment);
+      return;
+    }
+    if (/^Digit[1-4]$/.test(e.code) && !e.shiftKey) {
+      const idx = Number(e.code.replace('Digit', '')) - 1;
+      const targetEnv = SHORTCUT_ENV_ORDER[idx];
+      if (targetEnv && targetEnv !== 'ar') {
+        e.preventDefault();
+        applyEnvironmentPreset(targetEnv);
+        demoShowcase?.setActiveEnvironment(targetEnv);
+        ui.setActiveEnvironment?.(targetEnv);
+        ui.syncUI();
+      }
       return;
     }
     return;

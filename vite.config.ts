@@ -7,19 +7,96 @@ import { VitePWA } from 'vite-plugin-pwa';
 const require = createRequire(import.meta.url);
 const releaseAuth = require('./releaseAuthCore.cjs');
 
-function readViteJsonBody(req: any): Promise<any> {
+const MAX_VITE_JSON_BYTES = 256 * 1024;
+const VITE_AUTH_WINDOW_MS = 5 * 60 * 1000;
+const VITE_AUTH_MAX_ATTEMPTS = 8;
+const viteAuthAttemptsByIp = new Map<string, { count: number; resetAt: number }>();
+
+function getViteClientIp(req: any): string {
+  const fwd = req.headers?.['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+function checkViteAuthRateLimit(req: any): { allowed: boolean; retryAfterSec: number } {
+  const ip = getViteClientIp(req);
+  const now = Date.now();
+  const entry = viteAuthAttemptsByIp.get(ip);
+  if (!entry || now > entry.resetAt) {
+    viteAuthAttemptsByIp.set(ip, { count: 1, resetAt: now + VITE_AUTH_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= VITE_AUTH_MAX_ATTEMPTS) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function isBlockedPrivateHost(rawHost: string): boolean {
+  const h = String(rawHost || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (
+    h === 'localhost' ||
+    h === 'ip6-localhost' ||
+    h === 'metadata.google.internal' ||
+    h.endsWith('.internal') ||
+    h.endsWith('.local') ||
+    h === '::1' ||
+    h === '::' ||
+    h.startsWith('fc') ||
+    h.startsWith('fd') ||
+    h.startsWith('fe80:') ||
+    h.startsWith('::ffff:')
+  ) {
+    return true;
+  }
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a >= 224) return true;
+  }
+  return false;
+}
+
+function sendViteJson(res: any, statusCode: number, payload: any) {
+  res.statusCode = statusCode;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(payload));
+}
+
+function readViteJsonBody(req: any, maxBytes = MAX_VITE_JSON_BYTES): Promise<any> {
   return new Promise((resolveBody) => {
-    let body = '';
+    let size = 0;
+    let overflow = false;
+    const chunks: Buffer[] = [];
     req.on('data', (chunk: any) => {
-      if (body.length < 1_000_000) body += chunk;
+      if (overflow) return;
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buf.length;
+      if (size > maxBytes) {
+        overflow = true;
+        chunks.length = 0;
+        resolveBody({ __tooLarge: true });
+        return;
+      }
+      chunks.push(buf);
     });
     req.on('end', () => {
+      if (overflow) return;
       try {
-        resolveBody(JSON.parse(body || '{}'));
+        resolveBody(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
       } catch {
         resolveBody({});
       }
     });
+    req.on('error', () => resolveBody({}));
   });
 }
 
@@ -28,320 +105,324 @@ function geminiDevApiPlugin() {
     name: 'gemini-dev-api',
     configureServer(server: any) {
       server.middlewares.use('/api/release/status', (req: any, res: any) => {
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ success: true, ...releaseAuth.getReleaseStatus(req) }));
+        sendViteJson(res, 200, { success: true, ...releaseAuth.getReleaseStatus(req) });
       });
 
       server.middlewares.use('/api/release/claim', async (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
-        const data = await readViteJsonBody(req);
+        const rl = checkViteAuthRateLimit(req);
+        if (!rl.allowed) {
+          res.setHeader('Retry-After', String(rl.retryAfterSec));
+          sendViteJson(res, 429, { success: false, error: `Zbyt wiele prób. Odczekaj ${rl.retryAfterSec}s.` });
+          return;
+        }
+        const data = await readViteJsonBody(req, 16 * 1024);
+        if (data?.__tooLarge) {
+          sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+          return;
+        }
         const claimed = releaseAuth.claimFirstRunSecret(data.secret);
-        res.setHeader('Content-Type', 'application/json');
         if (!claimed.ok) {
-          res.statusCode = 400;
-          res.end(JSON.stringify({ success: false, error: claimed.reason }));
+          sendViteJson(res, 400, { success: false, error: claimed.reason });
           return;
         }
         const session = releaseAuth.issueOwnerBearerToken('scrypt_claim');
-        res.end(JSON.stringify({ success: true, ...session, ...releaseAuth.getReleaseStatus(req), ownerAuthenticated: true }));
+        sendViteJson(res, 200, { success: true, ...session, ...releaseAuth.getReleaseStatus(req), ownerAuthenticated: true });
       });
 
       server.middlewares.use('/api/release/unlock', async (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
-        const data = await readViteJsonBody(req);
+        const rl = checkViteAuthRateLimit(req);
+        if (!rl.allowed) {
+          res.setHeader('Retry-After', String(rl.retryAfterSec));
+          sendViteJson(res, 429, { success: false, error: `Zbyt wiele prób. Odczekaj ${rl.retryAfterSec}s.` });
+          return;
+        }
+        const data = await readViteJsonBody(req, 16 * 1024);
+        if (data?.__tooLarge) {
+          sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+          return;
+        }
         const verified = releaseAuth.verifySecretInput(data.secret);
-        res.setHeader('Content-Type', 'application/json');
         if (!verified.ok) {
-          res.statusCode = 403;
-          res.end(JSON.stringify({ success: false, error: verified.reason }));
+          sendViteJson(res, 403, { success: false, error: verified.reason });
           return;
         }
         const session = releaseAuth.issueOwnerBearerToken(verified.mode);
-        res.end(JSON.stringify({ success: true, ...session, ...releaseAuth.getReleaseStatus(req), ownerAuthenticated: true }));
+        sendViteJson(res, 200, { success: true, ...session, ...releaseAuth.getReleaseStatus(req), ownerAuthenticated: true });
       });
 
       server.middlewares.use('/api/release/lock', (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
         releaseAuth.revokeBearerFromReq(req);
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ success: true, ownerAuthenticated: false }));
+        sendViteJson(res, 200, { success: true, ownerAuthenticated: false });
       });
 
       server.middlewares.use('/api/release/sign-manifest', async (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
-        res.setHeader('Content-Type', 'application/json');
         if (!releaseAuth.isOwnerAuthenticatedReq(req)) {
-          res.statusCode = 401;
-          res.end(JSON.stringify({ success: false, error: 'Wymagana autoryzacja właściciela (Bearer token).' }));
+          sendViteJson(res, 401, { success: false, error: 'Wymagana autoryzacja właściciela (Bearer token).' });
           return;
         }
         const data = await readViteJsonBody(req);
-        const signed = releaseAuth.signReleaseManifestPayload(data);
-        res.end(JSON.stringify({ success: true, ...signed }));
-      });
-
-      server.middlewares.use('/api/gemini/chat', (req: any, res: any) => {
-        if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+        if (data?.__tooLarge) {
+          sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
           return;
         }
-        let body = '';
-        req.on('data', (chunk: any) => { body += chunk; });
-        req.on('end', async () => {
-          try {
-            const { message, systemInstruction, history } = JSON.parse(body || '{}');
-            const apiKey = process.env.GEMINI_API_KEY;
-            const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
-            if (publicBlocked || !apiKey) {
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({
-                success: false,
-                fallback: true,
-                error: publicBlocked ? 'Public Demo Edition: endpoint AI zablokowany' : 'GEMINI_API_KEY not configured'
-              }));
-              return;
-            }
-            const { GoogleGenAI } = await import('@google/genai');
-            const ai = new GoogleGenAI({
-              apiKey,
-              httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
-            });
-            const formattedContents = Array.isArray(history) && history.length > 0
-              ? [
-                  ...history
-                    .filter((m: any) => m && typeof m.text === 'string' && m.text.trim())
-                    .slice(-14)
-                    .map((m: any) => ({
-                      role: m.role === 'model' || m.role === 'entity' ? 'model' : 'user',
-                      parts: [{ text: m.text.trim() }]
-                    })),
-                  { role: 'user', parts: [{ text: String(message || '') }] }
-                ]
-              : message;
-            const response = await ai.models.generateContent({
-              model: 'gemini-4-hydrogen',
-              contents: formattedContents,
-              config: {
-                systemInstruction: systemInstruction || 'Jesteś Ekotone – żywym bytem biomechanicznym w kosmicznym universum 3D.'
-              }
-            });
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: true, text: response.text }));
-          } catch (err: any) {
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: false, fallback: true, error: err?.message || 'Error' }));
+        const signed = releaseAuth.signReleaseManifestPayload(data);
+        sendViteJson(res, 200, { success: true, ...signed });
+      });
+
+      server.middlewares.use('/api/gemini/chat', async (req: any, res: any) => {
+        if (req.method !== 'POST') {
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
+          return;
+        }
+        try {
+          const data = await readViteJsonBody(req);
+          if (data?.__tooLarge) {
+            sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
           }
-        });
+          const { message, systemInstruction, history } = data || {};
+          const apiKey = process.env.GEMINI_API_KEY;
+          const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
+          if (publicBlocked || !apiKey) {
+            sendViteJson(res, 200, {
+              success: false,
+              fallback: true,
+              error: publicBlocked ? 'Public Demo Edition: endpoint AI zablokowany' : 'GEMINI_API_KEY not configured'
+            });
+            return;
+          }
+          const { GoogleGenAI } = await import('@google/genai');
+          const ai = new GoogleGenAI({
+            apiKey,
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+          });
+          const formattedContents = Array.isArray(history) && history.length > 0
+            ? [
+                ...history
+                  .filter((m: any) => m && typeof m.text === 'string' && m.text.trim())
+                  .slice(-14)
+                  .map((m: any) => ({
+                    role: m.role === 'model' || m.role === 'entity' ? 'model' : 'user',
+                    parts: [{ text: m.text.trim() }]
+                  })),
+                { role: 'user', parts: [{ text: String(message || '') }] }
+              ]
+            : message;
+          const response = await ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: formattedContents,
+            config: {
+              systemInstruction: systemInstruction || 'Jesteś Ekotone – żywym bytem biomechanicznym w kosmicznym universum 3D.'
+            }
+          });
+          sendViteJson(res, 200, { success: true, text: response.text });
+        } catch (err: any) {
+          sendViteJson(res, 200, { success: false, fallback: true, error: err?.message || 'Error' });
+        }
       });
 
       // Obsługa rejestracji i synchronizacji interakcji symulacji
-      server.middlewares.use('/api/simulation/interactions', (req: any, res: any) => {
+      server.middlewares.use('/api/simulation/interactions', async (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
-        let body = '';
-        req.on('data', (chunk: any) => { body += chunk; });
-        req.on('end', () => {
-          try {
-            const payload = JSON.parse(body || '{}');
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({
-              success: true,
-              receivedAt: Date.now(),
-              stored: true,
-              type: payload.type || 'batch',
-              status: 'acknowledged_by_server'
-            }));
-          } catch (err: any) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: 'Invalid JSON' }));
-          }
+        const payload = await readViteJsonBody(req);
+        if (payload?.__tooLarge) {
+          sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+          return;
+        }
+        sendViteJson(res, 200, {
+          success: true,
+          receivedAt: Date.now(),
+          stored: true,
+          type: payload?.type || 'batch',
+          status: 'acknowledged_by_server'
         });
       });
 
-      server.middlewares.use('/api/gemini/agent', (req: any, res: any) => {
+      server.middlewares.use('/api/gemini/agent', async (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
-        let body = '';
-        req.on('data', (chunk: any) => { body += chunk; });
-        req.on('end', async () => {
-          try {
-            const { agentRole, taskPrompt, contextData } = JSON.parse(body || '{}');
-            const apiKey = process.env.GEMINI_API_KEY;
-            const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
-            if (publicBlocked || !apiKey) {
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({
-                success: !publicBlocked,
-                fallback: true,
-                agentRole,
-                output: publicBlocked
-                  ? 'Public Demo Edition: endpoint agenta AI jest zablokowany.'
-                  : `[Lokalny agent ${agentRole || 'scout'}]: Wykonano autonomicznie zadanie dla: ${taskPrompt || 'bez nazwy'}.`
-              }));
-              return;
-            }
-            const { GoogleGenAI } = await import('@google/genai');
-            const ai = new GoogleGenAI({
-              apiKey,
-              httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
-            });
-
-            const agentInstructions: Record<string, string> = {
-              web_scout: 'Jesteś Scout Agentem Ekotone. Przeszukujesz strony, wyodrębniasz surowe fakty, źródła i dane statystyczne. Odpowiadaj zwięźle, w punktach, po polsku.',
-              synthesizer: 'Jesteś Synthesizer Agentem Ekotone. Integrujesz wiedzę z przeglądarki i witalności, tworząc zwięzłe konkluzje i narrację dla Ekotone.',
-              choreographer: 'Jesteś Choreographer Agentem Ekotone. Przekładasz dane na sekwencję akrobacji 3D, gesty, barwy futra Marschnera i światła AR.',
-              sentinel: 'Jesteś Sentinel Agentem Ekotone. Czuwasz nad Enklawą Właściciela, podpisem cyfrowym i integralnością operacji.'
-            };
-
-            const sys = agentInstructions[agentRole] || agentInstructions.web_scout;
-            const fullPrompt = `${taskPrompt}\n\nKontekst wejściowy:\n${typeof contextData === 'string' ? contextData : JSON.stringify(contextData || {})}`;
-
-            const response = await ai.models.generateContent({
-              model: 'gemini-4-hydrogen',
-              contents: fullPrompt,
-              config: { systemInstruction: sys }
-            });
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: true, agentRole, output: response.text }));
-          } catch (err: any) {
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: false, fallback: true, error: err?.message || 'Error' }));
+        try {
+          const data = await readViteJsonBody(req);
+          if (data?.__tooLarge) {
+            sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
           }
-        });
+          const { agentRole, taskPrompt, contextData } = data || {};
+          const apiKey = process.env.GEMINI_API_KEY;
+          const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
+          if (publicBlocked || !apiKey) {
+            sendViteJson(res, 200, {
+              success: !publicBlocked,
+              fallback: true,
+              agentRole,
+              output: publicBlocked
+                ? 'Public Demo Edition: endpoint agenta AI jest zablokowany.'
+                : `[Lokalny agent ${agentRole || 'scout'}]: Wykonano autonomicznie zadanie dla: ${taskPrompt || 'bez nazwy'}.`
+            });
+            return;
+          }
+          const { GoogleGenAI } = await import('@google/genai');
+          const ai = new GoogleGenAI({
+            apiKey,
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+          });
+
+          const agentInstructions: Record<string, string> = {
+            web_scout: 'Jesteś Scout Agentem Ekotone. Przeszukujesz strony, wyodrębniasz surowe fakty, źródła i dane statystyczne. Odpowiadaj zwięźle, w punktach, po polsku.',
+            synthesizer: 'Jesteś Synthesizer Agentem Ekotone. Integrujesz wiedzę z przeglądarki i witalności, tworząc zwięzłe konkluzje i narrację dla Ekotone.',
+            choreographer: 'Jesteś Choreographer Agentem Ekotone. Przekładasz dane na sekwencję akrobacji 3D, gesty, barwy futra Marschnera i światła AR.',
+            sentinel: 'Jesteś Sentinel Agentem Ekotone. Czuwasz nad Enklawą Właściciela, podpisem cyfrowym i integralnością operacji.'
+          };
+
+          const sys = agentInstructions[agentRole] || agentInstructions.web_scout;
+          const fullPrompt = `${taskPrompt}\n\nKontekst wejściowy:\n${typeof contextData === 'string' ? contextData : JSON.stringify(contextData || {})}`;
+
+          const response = await ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: fullPrompt,
+            config: { systemInstruction: sys }
+          });
+          sendViteJson(res, 200, { success: true, agentRole, output: response.text });
+        } catch (err: any) {
+          sendViteJson(res, 200, { success: false, fallback: true, error: err?.message || 'Error' });
+        }
       });
 
-      server.middlewares.use('/api/browser/fetch', (req: any, res: any) => {
+      server.middlewares.use('/api/browser/fetch', async (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
-        let body = '';
-        req.on('data', (chunk: any) => { body += chunk; });
-        req.on('end', async () => {
-          try {
-            const { url } = JSON.parse(body || '{}');
-            if (!url || typeof url !== 'string') {
-              res.statusCode = 400;
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ success: false, error: 'Brak wymaganego adresu URL' }));
-              return;
-            }
-
-            let targetUrl: URL;
-            try {
-              targetUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
-            } catch {
-              res.statusCode = 400;
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ success: false, error: 'Nieprawidłowy format adresu URL' }));
-              return;
-            }
-
-            const hostname = targetUrl.hostname.toLowerCase();
-            if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.endsWith('.internal')) {
-              res.statusCode = 403;
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ success: false, error: 'Dostęp do sieci wewnętrznych i localhost jest zablokowany' }));
-              return;
-            }
-
-            const webRes = await fetch(targetUrl.toString(), {
-              headers: {
-                'User-Agent': 'Mozilla/5.0 (compatible; EkotoneWebScout/2.0; +https://ekotone.ai)',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-              },
-              redirect: 'follow',
-              signal: AbortSignal.timeout(8000)
-            });
-
-            const rawHtml = await webRes.text();
-            let title = targetUrl.hostname;
-            const titleMatch = rawHtml.match(/<title[^>]*>([^<]+)<\/title>/i);
-            if (titleMatch && titleMatch[1]) {
-              title = titleMatch[1].trim();
-            }
-
-            const sanitizedText = rawHtml
-              .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
-              .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
-              .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, ' ')
-              .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, ' ')
-              .replace(/<[^>]+>/g, ' ')
-              .replace(/\s+/g, ' ')
-              .trim()
-              .slice(0, 15000);
-
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({
-              success: true,
-              url: targetUrl.toString(),
-              title,
-              status: webRes.status,
-              contentType: webRes.headers.get('content-type') || 'text/html',
-              textContent: sanitizedText,
-              rawHtmlSnippet: rawHtml.slice(0, 5000)
-            }));
-          } catch (err: any) {
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: false, error: `Błąd pobierania strony: ${err?.message || 'Error'}` }));
+        try {
+          if (releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req)) {
+            sendViteJson(res, 403, { success: false, error: 'Public Demo Edition: proxy przeglądarki jest zablokowane.' });
+            return;
           }
-        });
+          const data = await readViteJsonBody(req, 16 * 1024);
+          if (data?.__tooLarge) {
+            sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
+          }
+          const { url } = data || {};
+          if (!url || typeof url !== 'string') {
+            sendViteJson(res, 400, { success: false, error: 'Brak wymaganego adresu URL' });
+            return;
+          }
+
+          let targetUrl: URL;
+          try {
+            targetUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
+          } catch {
+            sendViteJson(res, 400, { success: false, error: 'Nieprawidłowy format adresu URL' });
+            return;
+          }
+
+          if (targetUrl.protocol !== 'http:' && targetUrl.protocol !== 'https:') {
+            sendViteJson(res, 400, { success: false, error: 'Dozwolone są wyłącznie adresy http:// oraz https://' });
+            return;
+          }
+
+          if (isBlockedPrivateHost(targetUrl.hostname)) {
+            sendViteJson(res, 403, { success: false, error: 'Dostęp do sieci wewnętrznych i localhost jest zablokowany' });
+            return;
+          }
+
+          const webRes = await fetch(targetUrl.toString(), {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (compatible; EkotoneWebScout/2.0)',
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+            },
+            redirect: 'manual',
+            signal: AbortSignal.timeout(8000)
+          });
+
+          if (webRes.status >= 300 && webRes.status < 400) {
+            sendViteJson(res, 403, { success: false, error: 'Przekierowania HTTP są zablokowane ze względów bezpieczeństwa.' });
+            return;
+          }
+
+          const rawHtml = (await webRes.text()).slice(0, 512 * 1024);
+          let title = targetUrl.hostname;
+          const titleMatch = rawHtml.match(/<title[^>]*>([^<]+)<\/title>/i);
+          if (titleMatch && titleMatch[1]) {
+            title = titleMatch[1].trim();
+          }
+
+          const sanitizedText = rawHtml
+            .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
+            .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
+            .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, ' ')
+            .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 15000);
+
+          sendViteJson(res, 200, {
+            success: true,
+            url: targetUrl.toString(),
+            title,
+            status: webRes.status,
+            contentType: webRes.headers.get('content-type') || 'text/html',
+            textContent: sanitizedText,
+            rawHtmlSnippet: rawHtml.slice(0, 5000)
+          });
+        } catch (err: any) {
+          sendViteJson(res, 200, { success: false, error: `Błąd pobierania strony: ${err?.message || 'Error'}` });
+        }
       });
 
-      server.middlewares.use('/api/browser/extract', (req: any, res: any) => {
+      server.middlewares.use('/api/browser/extract', async (req: any, res: any) => {
         if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+          sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
-        let body = '';
-        req.on('data', (chunk: any) => { body += chunk; });
-        req.on('end', async () => {
-          try {
-            const { url, title, textContent, userQuestion } = JSON.parse(body || '{}');
-            const apiKey = process.env.GEMINI_API_KEY;
-            const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
-            if (publicBlocked || !apiKey) {
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({
-                success: !publicBlocked,
-                fallback: true,
-                summary: `[Tryb publiczny]: Strona ${title || url} została odczytana w trybie demo.`,
-                facts: [publicBlocked ? 'Endpoint ekstrakcji AI wyłączony w edycji publicznej' : 'Dostęp offline lub brak klucza API w konfiguracji serwera']
-              }));
-              return;
-            }
-            const { GoogleGenAI } = await import('@google/genai');
-            const ai = new GoogleGenAI({
-              apiKey,
-              httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+        try {
+          const data = await readViteJsonBody(req);
+          if (data?.__tooLarge) {
+            sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+            return;
+          }
+          const { url, title, textContent, userQuestion } = data || {};
+          const apiKey = process.env.GEMINI_API_KEY;
+          const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
+          if (publicBlocked || !apiKey) {
+            sendViteJson(res, 200, {
+              success: !publicBlocked,
+              fallback: true,
+              summary: `[Tryb publiczny]: Strona ${title || url} została odczytana w trybie demo.`,
+              facts: [publicBlocked ? 'Endpoint ekstrakcji AI wyłączony w edycji publicznej' : 'Dostęp offline lub brak klucza API w konfiguracji serwera']
             });
+            return;
+          }
+          const { GoogleGenAI } = await import('@google/genai');
+          const ai = new GoogleGenAI({
+            apiKey,
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+          });
 
-            const prompt = `Przeanalizuj treść witryny "${title}" (${url}).
+          const prompt = `Przeanalizuj treść witryny "${title}" (${url}).
 Pytanie lub cel użytkownika: ${userQuestion || 'Wyciągnij 3 najważniejsze fakty i zwięzłe podsumowanie dla Ekotone.'}
 
 Treść strony:
@@ -349,21 +430,18 @@ ${(textContent || '').slice(0, 8000)}
 
 Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie, a następnie 3 kluczowe punkty w formacie punktorów.`;
 
-            const response = await ai.models.generateContent({
-              model: 'gemini-4-hydrogen',
-              contents: prompt,
-              config: {
-                systemInstruction: 'Jesteś wewnętrznym analitykiem przeglądarki Ekotone. Wyciągasz najcenniejsze informacje z sieci.'
-              }
-            });
+          const response = await ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: prompt,
+            config: {
+              systemInstruction: 'Jesteś wewnętrznym analitykiem przeglądarki Ekotone. Wyciągasz najcenniejsze informacje z sieci.'
+            }
+          });
 
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: true, extraction: response.text }));
-          } catch (err: any) {
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: false, error: err?.message || 'Error' }));
-          }
-        });
+          sendViteJson(res, 200, { success: true, extraction: response.text });
+        } catch (err: any) {
+          sendViteJson(res, 200, { success: false, error: err?.message || 'Error' });
+        }
       });
 
       // Hybrydowe proxy encyklopedyczno-słownikowe: Wikipedia PL + Wikisłownik PL
@@ -373,33 +451,27 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
           let query = (parsedUrl.searchParams.get('q') || '').trim();
 
           if (req.method === 'POST') {
-            const rawBody = await new Promise<string>((resolve) => {
-              let b = '';
-              req.on('data', (chunk: any) => { b += chunk; });
-              req.on('end', () => resolve(b));
-            });
-            try {
-              const json = JSON.parse(rawBody || '{}');
-              if (json.query) query = String(json.query).trim();
-            } catch {}
+            const json = await readViteJsonBody(req, 16 * 1024);
+            if (json?.__tooLarge) {
+              sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
+              return;
+            }
+            if (json?.query) query = String(json.query).trim();
           }
 
           if (!query || query.length > 120) {
-            res.statusCode = 400;
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ success: false, error: 'Podaj hasło od 1 do 120 znaków.' }));
+            sendViteJson(res, 400, { success: false, error: 'Podaj hasło od 1 do 120 znaków.' });
             return;
           }
 
           const headers = {
-            'User-Agent': 'EkotoneKnowledgeHarvester/1.0 (+https://ekotone.ai)',
+            'User-Agent': 'EkotoneKnowledgeHarvester/1.0 (contact: znakhumbledrummer@gmail.com)',
             'Accept': 'application/json'
           };
 
           let encyclopedia = null;
           let dictionary = null;
 
-          // 1. Wikipedia PL summary (z opensearch fallbackiem dla dopasowania tytułu)
           const tryWikiSummary = async (title: string) => {
             const url = `https://pl.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
             const r = await fetch(url, { headers, signal: AbortSignal.timeout(5000) });
@@ -431,7 +503,6 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
             } catch {}
           }
 
-          // 2. Wikisłownik PL (definicje słownikowe)
           const firstWord = query.split(/\s+/)[0].toLowerCase();
           if (firstWord && firstWord.length >= 2) {
             try {
@@ -462,16 +533,14 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
             } catch {}
           }
 
-          res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({
+          sendViteJson(res, 200, {
             success: Boolean(encyclopedia || dictionary),
             query,
             encyclopedia,
             dictionary
-          }));
+          });
         } catch (err: any) {
-          res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({ success: false, offline: true, error: err?.message || 'Knowledge lookup error' }));
+          sendViteJson(res, 200, { success: false, offline: true, error: err?.message || 'Knowledge lookup error' });
         }
       });
     }

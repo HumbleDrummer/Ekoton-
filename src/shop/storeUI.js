@@ -80,8 +80,6 @@ function saveCart() {
 function notify(text) {
   if (onNotificationCallback) {
     onNotificationCallback(text);
-  } else {
-    console.log('[Store]:', text);
   }
 }
 

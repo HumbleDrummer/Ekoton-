@@ -1,29 +1,104 @@
-# Ekotone 3D — Interaktywne Demo & Symulacja Kwantowa Futra (GitHub)
+<div align="center">
 
-![Podgląd Ekotone 3D i Puffika w superpozycji kwantowej futra (para Bella |Φ+⟩)](./public/ekotone-preview.jpg)
+# Ekotone 3D — Live Quantum Fur & Interactive Companion
 
-Publiczna wersja demonstracyjna pokazująca **interaktywnego Ekotone 3D (z Puffikiem)** oraz działającą na żywo **symulację superpozycji i splątania stanów kwantowych futra 3D**. Wszystkie prywatne, administracyjne i zaawansowane panele (Voice Studio, Konsola QPU-25, Terminal, Sklep, ustawienia) pozostają w trybie Demo ukryte oraz zablokowane, a scena uruchamia się automatycznie zaraz po załadowaniu strony.
+**Real-time WebGL2 fur physics meets live GLSL quantum superposition & Bell entanglement — meet Ekotone & Puffik.**
 
-*Public GitHub demo showcasing **interactive Ekotone 3D (and Puffik)** alongside the live **3D Quantum Fur Superposition & Bell Entanglement Simulation**. All private, admin, and advanced modules (Voice Studio, QPU-25 Lab, Terminal, Shop, settings) remain hidden and locked in Demo mode, and the scene auto-starts immediately on page load.*
+*Interaktywna symulacja futra 3D w WebGL2 połączona z działającą na żywo superpozycją i splątaniem kwantowym Bella — poznaj Ekotone i Puffika.*
 
----
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-06B6D4.svg)](./LICENSE)
+[![Trademarks Protected](https://img.shields.io/badge/Trademarks-Protected-F59E0B.svg)](./TRADEMARKS.md)
+[![WebGL2 · GLSL](https://img.shields.io/badge/Graphics-WebGL2%20%7C%20GLSL%20%7C%20Three.js-0EA5E9.svg)](#why-it-stands-out)
+[![Public Demo](https://img.shields.io/badge/Demo-Hardened%20Public%20Build-10B981.svg)](./SECURITY.md)
 
-## Co jest dostępne w Demo / What's Included
+[Showcase Gallery](#visual-gallery--galeria-3d) · [Quantum Regimes](#quantum-fur-regimes--stany-kwantowe-futra) · [Controls](#interactive-controls--sterowanie) · [Quick Start](#quick-start--uruchomienie) · [License & Brand](#license-trademarks--security--licencja-i-ochrona-znaku)
 
-### 1. Interaktywny Ekotone 3D (górny pasek + scena)
-- **Obrót, zoom i głaskanie futra 3D** myszą lub dotykiem bezpośrednio na scenie.
-- **Pasek szybkich reakcji i zabaw**: `Radość`, `Salto 360°` (`Space`), `Drzemka / Obudź`, `Fala wiatru`, przełącznik `1 Stworek / 2 Stworki` (`C`) oraz **Pocztówka PNG** (`P`).
-- **Tryb Kino** (`H` / `ESC`) ukrywający oba paski dla czystego podglądu 3D.
-- **Podwójne kliknięcie** w Ekotone (salto) lub Puffika (piruet) oraz kliknięcie wywołujące radosną reakcję i kolaps stanu.
+<br />
 
-### 2. Symulacja Kwantowa Futra 3D (dolny pasek)
-- **Auto-start pary Bella `|Φ+⟩`** z Ekotone i Puffikiem oraz mostem optycznym 3D łączącym oba stworzenia.
-- **Efekty shaderowe GLSL na futrze**: dualne barwy stanów własnych `|0⟩` (cyjan) / `|1⟩` (bursztyn), prążki interferencyjne fazy, drgania harmoniczne Rabiego i błysk kolapsu.
-- **Sterowanie i telemetria**: Play / Pauza, 4 reżimy (`Superpozycja`, `Bell |Φ+⟩`, `GHZ 4Q`, `Dekoherecja`), suwak `Ω_R`, automatyczna rekoherencja, odczyty `S_CHSH`, `S(ρ)`, `T₂`, rozkład `q₀` / `q₁` oraz przycisk **Kolaps `|ψ⟩`**.
+<img src="./public/ekotone-preview.jpg" alt="Ekotone 3D & Puffik in Bell |Φ+⟩ quantum fur superposition" width="100%" />
+
+</div>
 
 ---
 
-## Uruchomienie lokalne / Local Quick Start
+## Why It Stands Out
+
+Most WebGL demos show a static sphere. **Ekotone 3D** puts a living, expressive dual-creature duo right in your browser — **100% real-time GPU fur**, **physically inspired light scattering**, and **live quantum state visualization** driven straight through custom GLSL shaders:
+
+- **Volumetric Multi-Layer Fur (WebGL2 + GLSL)** — dense shell-and-strand fur with wind impulses, camera-angle sheen, and expressive animated eyes.
+- **Live Quantum Fur Optics** — dual eigenstate colors (`|0⟩` Cyan / `|1⟩` Amber), traveling phase interference fringes, Rabi harmonic flutter, correlated Bell `|Φ+⟩` measurement flashes, and thermal decoherence drift.
+- **Interactive Companion Play** — orbit freely in 3D, trigger `360°` flips, wind gusts, cozy sleep lighting, toggle `1 / 2` creatures (**Ekotone** + **Puffik**), and snap instant **PNG postcards** — or tap `H` for distraction-free Cinema Mode.
+- **Production-Grade Hardening & Brand Protection** — strict public demo isolation, CSP/security headers, rate limiting, CI hygiene gates, and an **Apache-2.0** license suite reserving all **Ekotone** & **Puffik** trademarks.
+
+> **Po polsku:** *Ekotone 3D to żywe demo WebGL2 łączące wolumetryczne futro Marschnera, wyraziste emocje dwójki bohaterów (**Ekotone** i **Puffik**) oraz działającą na żywo wizualizację kwantowej superpozycji i splątania Bella w shaderach GLSL — w pełni bezpieczne wydanie publiczne pod licencją Apache 2.0 z ochroną marki.*
+
+---
+
+## Visual Gallery · Galeria 3D
+
+Every image below is captured **directly from the live WebGL2 app canvas** — no pre-rendered fakes or mockups. *(Wszystkie poniższe kadry pochodzą bezpośrednio z działającego silnika 3D aplikacji.)*
+
+### Angles & Character Poses · Kąty kamery i pozy
+
+| 3/4 Hero Orbit · Ujęcie 3/4 | Side Silhouette · Profil boczny 3D |
+| :---: | :---: |
+| <img src="./public/gallery/ekotone-angle-3q.jpg" alt="Ekotone 3D 3/4 orbit angle with Puffik" width="100%" /> | <img src="./public/gallery/ekotone-side-profile.jpg" alt="Ekotone 3D side profile silhouette" width="100%" /> |
+| Volumetric fur depth with the live entanglement bridge connecting Ekotone & Puffik. | Full 360° camera orbit revealing layered ear tufts, silhouette depth, and trailing companion. |
+
+| Wind Wave Burst · Fala wiatru | Cozy Sleep Mode · Tryb drzemki |
+| :---: | :---: |
+| <img src="./public/gallery/ekotone-pose-wave.jpg" alt="Ekotone 3D wind wave dynamic fur burst" width="100%" /> | <img src="./public/gallery/ekotone-pose-sleep.jpg" alt="Ekotone 3D cozy sleep mode" width="100%" /> |
+| Instant GPU wind impulse sweeping cheek fluff sideways as Puffik looks right at you. | Warm dimmed ambient atmosphere and gentle idle breathing for quiet resting moments. |
+
+### Featured Close-Up · Zbliżenie detali
+
+<img src="./public/gallery/ekotone-closeup.jpg" alt="Extreme close-up of Ekotone eyes and Marschner fur strands" width="100%" />
+
+*Zoom straight into the fur coat to inspect fine GLSL strands, animated starry eyes, rosy blush cheeks, and the live quantum tether extending toward Puffik. / Zbliżenie na pojedyncze włókna futra GLSL, błyszczące oczy oraz nić splątania biegnącą do Puffika.*
+
+---
+
+## Quantum Fur Regimes · Stany kwantowe futra
+
+| Rabi Superposition · Oscylacje Rabiego | GHZ 4Q Entanglement · Splątanie GHZ 4Q |
+| :---: | :---: |
+| <img src="./public/gallery/ekotone-regime-rabi.jpg" alt="Rabi superposition interference fringes on fur" width="100%" /> | <img src="./public/gallery/ekotone-regime-ghz.jpg" alt="GHZ 4-qubit entangled fur state" width="100%" /> |
+| Continuous harmonic oscillation between `\|0⟩` and `\|1⟩` with tunable Rabi frequency `Ω_R`. | Multi-qubit phase coupling driving shimmering dual-creature fur coherence. |
+
+| Thermal Decoherence · Dekoherecja termiczna | Measurement Collapse · Kolaps `\|ψ⟩` |
+| :---: | :---: |
+| <img src="./public/gallery/ekotone-regime-decoherence.jpg" alt="Thermal decoherence noise on fur" width="100%" /> | <img src="./public/gallery/ekotone-regime-collapse.jpg" alt="Wavefunction collapse golden flash on Ekotone and Puffik" width="100%" /> |
+| Real-time `T₂` decay, thermal drift warnings, and fidelity drop across the coat. | Tap Ekotone, Puffik, or **Collapse `\|ψ⟩`** to trigger a correlated golden/cyan eigenstate flash. |
+
+### Highlight: Instant Wavefunction Collapse · Kolaps funkcji falowej
+
+<img src="./public/gallery/ekotone-regime-collapse.jpg" alt="Full-width golden collapse flash across Ekotone and Puffik" width="100%" />
+
+*Both Ekotone and Puffik snap synchronously into a correlated Bell measurement state (`|00⟩` or `|11⟩`) with a radiant eigenstate flash before smoothly recohering. / Oba stworki synchronicznie kolapsują do skorelowanego stanu pomiarowego Bella (`|00⟩` lub `|11⟩`) z jasnym rozbłyskiem po czym łagodnie wracają do koherencji.*
+
+---
+
+## Interactive Controls · Sterowanie
+
+### Top Dock — Ekotone Play Bar *(górny pasek zabaw)*
+- **Mouse / Touch Orbit & Zoom** — rotate 360° around Ekotone & Puffik, scroll/pinch to zoom into the fur strands.
+- **4 Live Scenes (`1–4`)** — `Studio` · `Multiverse` · `Cloud Sky` · `Cozy Desk` (instant lighting & atmosphere shift).
+- **Joy · Acrobatic Flips (`Space`: Frontflip / Corkscrew / Star Dance) · Sleep · Wind Wave** — playful character animations & GPU fur impulses.
+- **Fur Styles & Plasma Glow** — cycle hairstyles (`Natural` · `Crest` · `Puff` · `Sleek`) and toggle iridescent plasma shimmer.
+- **1 / 2 Creatures (`C`)** — toggle Puffik on or off anytime.
+- **Reset Camera (`R`) · Live `PL / EN` Toggle · PNG Postcard (`P`) · Cinema Mode (`H` / `Esc`)**.
+- **Click / Double-Tap on 3D Creatures** — trigger playful bounces, pirouettes, and quantum collapse.
+
+### Bottom Dock — Live Quantum Fur HUD *(dolny pasek kwantowy)*
+- **Play / Pause** real-time Schrödinger / Rabi phase evolution.
+- **4 Quantum Regimes**: `Superpozycja` · `Bell |Φ+⟩` · `GHZ 4Q` · `Dekoherecja`.
+- **Rabi Drive Slider (`Ω_R`)** & **Auto-Recohere** toggle.
+- **Live Telemetry**: `S_CHSH` Bell inequality readout, entanglement entropy `S(ρ)`, coherence time `T₂`, and `q₀ / q₁` eigenstate bars.
+- **Collapse `|ψ⟩`** & compact **Minimize (`▾ / ▴`)** toggle for small screens.
+
+---
+
+## Quick Start · Uruchomienie
 
 ```bash
 npm install
@@ -31,28 +106,27 @@ npm run verify
 npm start
 ```
 
-Otwórz: `http://localhost:3000` *(domyślnie aktywny jest tryb `PUBLIC_RELEASE_MODE=true`).*
+Open `http://localhost:3000` *(runs in hardened public demo mode `PUBLIC_RELEASE_MODE=true` by default).*
+
+### Tests & GitHub Pages Deployment
+- **Unit tests**: `npm test`
+- **Typecheck**: `npm run lint`
+- **Headless browser E2E (desktop + mobile)**: `PUBLIC_RELEASE_MODE=true npm run test:e2e`
+- **Automated CI / Pages**: `.github/workflows/ci.yml` and `.github/workflows/deploy-pages.yml` validate security hygiene, legal files, tests, and publish the static 3D demo to GitHub Pages on every push to `main`.
+
+To enable live hosting on GitHub: **Settings → Pages → Source: GitHub Actions**.
 
 ---
 
-## Testy & Wdrożenie GitHub Pages
+## License, Trademarks & Security · Licencja i ochrona znaku
 
-- **Testy jednostkowe**: `npm test`
-- **Test przeglądarkowy E2E**: `PUBLIC_RELEASE_MODE=true npm run test:e2e`
-- **GitHub Actions**: `.github/workflows/ci.yml` oraz `.github/workflows/deploy-pages.yml` automatycznie weryfikują i wdrażają statyczne demo na GitHub Pages po wypchnięciu na gałąź `main`.
+This repository uses a layered legal and security package that grants open-source code permissions while strictly protecting the **Ekotone** and **Puffik** brand:
 
-Aby włączyć hosting online na GitHubie: **Settings → Pages → Source: GitHub Actions**.
+- **Creator / Author (*Wykonawca*)**: **znakhumbledrummer** — `znakhumbledrummer@gmail.com`
+- **Source Code**: [`Apache License 2.0`](./LICENSE) *(Sections 1–9 preserved verbatim; patent grant + explicit trademark exclusion in Section 6; creator attribution in Appendix)*
+- **Attribution Notice**: [`NOTICE`](./NOTICE) *(must be preserved in all copies and forks — Section 4d)*
+- **Brand & Trademark Policy**: [`TRADEMARKS.md`](./TRADEMARKS.md) *(rules covering Ekotone, Ekotone 3D, Puffik, icons, preview imagery, and gallery)*
+- **Security Policy**: [`SECURITY.md`](./SECURITY.md) *(private vulnerability disclosure & built-in safeguards)*
+- **Contributing & DCO**: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 
----
-
-## Licencja, Ochrona Znaku i Bezpieczeństwo / License, Trademarks & Security
-
-Ten projekt jest objęty wielowarstwowym pakietem prawnym chroniącym zarówno kod, jak i **markę Ekotone oraz Puffik**:
-
-- **Kod źródłowy**: [`Apache License 2.0`](./LICENSE) *(z ochroną patentową i wyraźnym wyłączeniem znaków towarowych — Sekcja 6)*
-- **Atrybucja i zastrzeżenia**: [`NOTICE`](./NOTICE) *(wymagane zachowanie we wszystkich kopiach i forkach — Sekcja 4d)*
-- **Ochrona znaku i marki**: [`TRADEMARKS.md`](./TRADEMARKS.md) *(zasady używania nazw Ekotone, Ekotone 3D, Puffik, ikon i podglądu)*
-- **Zgłaszanie podatności**: [`SECURITY.md`](./SECURITY.md) *(poufny kanał bezpieczeństwa)*
-- **Współpraca i DCO**: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
-
-Kontakt prawny i bezpieczeństwa: **znakhumbledrummer@gmail.com**
+Legal, brand & security contact: **znakhumbledrummer** — **znakhumbledrummer@gmail.com**

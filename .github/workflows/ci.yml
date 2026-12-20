@@ -28,7 +28,7 @@ jobs:
             echo "ERROR: Private files (.env or OWNER_GUIDE.local.md) must never be committed!"
             exit 1
           fi
-          for f in LICENSE NOTICE TRADEMARKS.md SECURITY.md CONTRIBUTING.md; do
+          for f in LICENSE NOTICE TRADEMARKS.md SECURITY.md CONTRIBUTING.md .github/CODEOWNERS .github/dependabot.yml; do
             if [ ! -f "$f" ]; then
               echo "ERROR: Required legal/governance file missing: $f"
               exit 1
@@ -36,6 +36,14 @@ jobs:
           done
           if grep -rnI --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist --exclude=ci.yml 'demo@ekotone[.]example' . >/dev/null 2>&1; then
             echo "ERROR: Legacy placeholder email must not remain in repository!"
+            exit 1
+          fi
+          if grep -rnI --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist --exclude=ci.yml 'ekotone[.]ai' src server.js vite.config.ts >/dev/null 2>&1; then
+            echo "ERROR: Fictional domain reference detected in source/server files!"
+            exit 1
+          fi
+          if grep -rnIE --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist --exclude=ci.yml 'COSIGN_MIT:|MIT-COSIGN' src >/dev/null 2>&1; then
+            echo "ERROR: Legacy license co-signature prefix detected in source files!"
             exit 1
           fi
 

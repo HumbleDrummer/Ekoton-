@@ -1,6 +1,6 @@
 Ekotone 3D — Interactive Quantum Fur Simulation & Companion
-Copyright 2026 Ekotone 3D Project
-Author / Rights Holder Contact: znakhumbledrummer@gmail.com
+Copyright 2026 znakhumbledrummer (Creator / Author · Ekotone 3D Project)
+Creator / Author (Wykonawca): znakhumbledrummer <znakhumbledrummer@gmail.com>
 
 Licensed under the Apache License, Version 2.0 (see ./LICENSE).
 This NOTICE file is distributed pursuant to Section 4(d) of the Apache License,
@@ -10,9 +10,9 @@ Version 2.0, and MUST be preserved in all redistributions and Derivative Works.
 TRADEMARK & BRAND RESERVATION NOTICE (Apache-2.0 Section 6)
 -------------------------------------------------------------------------------
 The names, marks, character designs, visual identities, logos, preview imagery,
-and product designations listed below are proprietary marks of the Ekotone 3D
-Project rights holder (znakhumbledrummer@gmail.com) and are NOT licensed under
-the Apache License, Version 2.0:
+and product designations listed below are proprietary marks of
+znakhumbledrummer (Ekotone 3D Project · znakhumbledrummer@gmail.com) and are
+NOT licensed under the Apache License, Version 2.0:
 
   - "Ekotone"
   - "Ekotone 3D"
@@ -25,11 +25,15 @@ and trademark licensing requests.
 -------------------------------------------------------------------------------
 ATTESTATION & EDITION METADATA
 -------------------------------------------------------------------------------
-License Identifier : Apache-2.0
+Creator / Author   : znakhumbledrummer (Wykonawca)
+License Identifier : Apache-2.0 (Sections 1-9 preserved verbatim in ./LICENSE)
 Trademark Policy   : TRADEMARKS.md (All brand rights reserved)
 Security Policy    : SECURITY.md
 Rights Contact     : znakhumbledrummer@gmail.com
 Edition Scope      : Ekotone 3D Public GitHub Edition
+Integrity Note     : In-app SHA-256 digests attest the NOTICE profile text
+                     (APACHE2-EKOTONE-TRADEMARK-V2); ./LICENSE remains standard
+                     unmodified Apache-2.0 for accurate automated SPDX detection.
 -------------------------------------------------------------------------------
 
 THIRD-PARTY SOFTWARE

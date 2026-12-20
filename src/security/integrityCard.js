@@ -176,7 +176,7 @@ export class IntegrityCard {
 
     const signature = await this.computeHmac(canonicalPayload);
     const mitDigest = await getMitLicenseSha256();
-    const coSignature = await this.computeHmac(`COSIGN_MIT:${mitDigest}:${signature}:${nextIndex}`);
+    const coSignature = await this.computeHmac(`COSIGN_APACHE2:${mitDigest}:${signature}:${nextIndex}`);
 
     // Zaktualizuj stan shardu
     this.shardState.previousSignature = prevSig;

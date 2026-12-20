@@ -276,6 +276,7 @@ class UIAutoFadeManager {
 
   fadeUI() {
     if (!this.enabled || this.isInputFocused || this.hasOpenBlockingModal()) return;
+    if (document.body?.classList.contains('single-feature-quantum-demo')) return;
     if (document.body?.classList.contains('cinema-mode-active')) return;
     if (!this.manualHidden && typeof document !== 'undefined' && document.body?.classList.contains('holo-single-eye-active')) {
       return;

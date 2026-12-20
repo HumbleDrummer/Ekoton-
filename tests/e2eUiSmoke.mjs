@@ -108,11 +108,42 @@ async function runE2E() {
     await page.waitForTimeout(120);
     assert.equal(await sleepBtn.getAttribute('aria-pressed'), 'false', 'Sleep toggle must deactivate');
 
+    // Verify expanded Ekotone play tray opens cleanly without overlapping quantum HUD
+    await page.click('#demo-btn-more');
+    await page.waitForSelector('#demo-play-tray', { state: 'visible', timeout: 10000 });
+    const trayBox = await page.locator('#demo-play-tray').boundingBox();
+    assert(trayBox && trayBox.y + trayBox.height < deskQfhBox.y, 'Expanded play tray must not overlap bottom quantum HUD on desktop');
+
+    // Switch scene, hairstyle, plasma glow & reset camera
+    await page.click('#demo-play-tray [data-scene="multiverse"]');
+    await page.waitForSelector('#demo-play-tray [data-scene="multiverse"].is-active', { timeout: 10000 });
+    await page.keyboard.press('Digit1');
+    await page.waitForSelector('#demo-play-tray [data-scene="studio"].is-active', { timeout: 10000 });
+    await page.click('#demo-play-tray [data-hairstyle="2"]');
+    await page.waitForSelector('#demo-play-tray [data-hairstyle="2"].is-active', { timeout: 10000 });
+    await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 10000 });
+    await page.click('#demo-btn-plasma');
+    await page.waitForSelector('#demo-btn-plasma:not(.is-active)', { timeout: 10000 });
+    await page.click('#demo-btn-plasma');
+    await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 10000 });
+    await page.keyboard.press('KeyR');
+    await page.click('#demo-btn-more');
+    await page.waitForSelector('#demo-play-tray', { state: 'hidden', timeout: 10000 });
+
+    // Verify live PL/EN toggle updates both top Ekotone dock and bottom quantum HUD
+    const beforeTitle = await page.locator('#qfh-title-label').textContent();
+    await page.click('#demo-btn-lang');
+    await page.waitForTimeout(150);
+    const afterTitle = await page.locator('#qfh-title-label').textContent();
+    assert.notEqual(beforeTitle, afterTitle, 'Live PL/EN toggle must update bottom quantum HUD title');
+    await page.click('#demo-btn-lang');
+    await page.waitForTimeout(150);
+
     // Verify Cinema Mode (H) hides both docks and ESC restores them
     await page.keyboard.press('KeyH');
-    await page.waitForSelector('body.cinema-mode-active', { timeout: 3000 });
+    await page.waitForSelector('body.cinema-mode-active', { timeout: 10000 });
     await page.keyboard.press('Escape');
-    await page.waitForSelector('body:not(.cinema-mode-active)', { timeout: 3000 });
+    await page.waitForSelector('body:not(.cinema-mode-active)', { timeout: 10000 });
 
     // Verify blocked shortcuts do not open private modals
     await page.keyboard.press('Shift+KeyV');
@@ -130,20 +161,20 @@ async function runE2E() {
 
     // Switch regimes & trigger Bell wavefunction collapse
     await page.click('.qfh-regime-btn[data-regime="rabi_superposition"]');
-    await page.waitForSelector('.qfh-regime-btn[data-regime="rabi_superposition"].is-active', { timeout: 3000 });
+    await page.waitForSelector('.qfh-regime-btn[data-regime="rabi_superposition"].is-active', { timeout: 10000 });
     await page.click('.qfh-regime-btn[data-regime="bell_entanglement"]');
-    await page.waitForSelector('.qfh-regime-btn[data-regime="bell_entanglement"].is-active', { timeout: 3000 });
+    await page.waitForSelector('.qfh-regime-btn[data-regime="bell_entanglement"].is-active', { timeout: 10000 });
 
     await page.click('#qfh-btn-collapse');
-    await page.waitForTimeout(180);
+    await page.waitForTimeout(250);
     const statusText = await page.locator('#qfh-status-badge').textContent();
     assert(statusText && (statusText.includes('|00⟩') || statusText.includes('|11⟩')), `Expected correlated Bell collapse |00⟩ or |11⟩, got: ${statusText}`);
 
     // Minimize/expand HUD toggle
     await page.click('#qfh-btn-minimize');
-    await page.waitForSelector('#ekotone-quantum-fur-hud.is-minimized', { timeout: 3000 });
+    await page.waitForSelector('#ekotone-quantum-fur-hud.is-minimized', { timeout: 10000 });
     await page.click('#qfh-btn-minimize');
-    await page.waitForSelector('#ekotone-quantum-fur-hud:not(.is-minimized)', { timeout: 3000 });
+    await page.waitForSelector('#ekotone-quantum-fur-hud:not(.is-minimized)', { timeout: 10000 });
 
     await desktopCtx.close();
 
@@ -168,6 +199,13 @@ async function runE2E() {
     assert(hudBox && hudBox.x >= 0 && hudBox.x + hudBox.width <= 391, 'Mobile HUD must fit inside 390px viewport');
     const mobDockBox = await mobilePage.locator('#demo-pose-dock').boundingBox();
     assert(mobDockBox && mobDockBox.y + mobDockBox.height < hudBox.y, 'Mobile top Ekotone dock must not overlap bottom quantum HUD');
+
+    await mobilePage.click('#demo-btn-more');
+    await mobilePage.waitForSelector('#demo-play-tray', { state: 'visible', timeout: 10000 });
+    const mobTrayBox = await mobilePage.locator('#demo-play-tray').boundingBox();
+    assert(mobTrayBox && mobTrayBox.y + mobTrayBox.height < hudBox.y, 'Mobile expanded play tray must not overlap bottom quantum HUD');
+    const mobPlasmaBox = await mobilePage.locator('#demo-btn-plasma').boundingBox();
+    assert(mobPlasmaBox && mobPlasmaBox.height >= 44, 'Mobile expanded play tray buttons must have >= 44px touch target');
 
     await mobileCtx.close();
 

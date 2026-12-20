@@ -198,7 +198,7 @@ class SovereignSignatureChain {
     }
 
     return {
-      coAlgorithm: coSigB64 ? 'ECDSA-P384 + SHA-384 + MIT-COSIGN' : 'SHA-256-MIT-COSIGN',
+      coAlgorithm: coSigB64 ? 'ECDSA-P384 + SHA-384 + APACHE2-COSIGN' : 'SHA-256-APACHE2-COSIGN',
       coSealHex,
       coSigB64,
       coShortSignature: `0xc2:${coSealHex.slice(0, 10)}…${coSealHex.slice(-6)}`
@@ -225,7 +225,7 @@ class SovereignSignatureChain {
     const coSig = await this.signCoSignature(canonical, digestHex, mitDigestHex);
 
     return {
-      algorithm: ecdsaSigB64 ? 'DUAL: ECDSA-P256 + ECDSA-P384' : 'DUAL: SHA-256 + MIT-COSIGN',
+      algorithm: ecdsaSigB64 ? 'DUAL: ECDSA-P256 + ECDSA-P384' : 'DUAL: SHA-256 + APACHE2-COSIGN',
       digestHex,
       ecdsaSigB64,
       shortSignature: `0x${digestHex.slice(0, 12)}…${digestHex.slice(-8)}`,
@@ -528,7 +528,7 @@ class SovereignSignatureChain {
       recentBlocks: [...this.blocks].reverse().slice(0, 24),
       ownerTag: OWNER_IDENTITY_TAG,
       algorithm: head?.algorithm || 'DUAL: ECDSA-P256 + ECDSA-P384',
-      coAlgorithm: head?.coAlgorithm || 'ECDSA-P384 + SHA-384 + MIT-COSIGN',
+      coAlgorithm: head?.coAlgorithm || 'ECDSA-P384 + SHA-384 + APACHE2-COSIGN',
       headCoSignature: head?.coShortSignature || null,
       mitLicenseSha256: this.mitLicenseSha256,
       publicKeyJwk: this.publicKeyJwk,

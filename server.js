@@ -514,7 +514,7 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
           }
 
           const headers = {
-            'User-Agent': 'EkotoneKnowledgeHarvester/1.0 (+https://ekotone.ai)',
+            'User-Agent': 'EkotoneKnowledgeHarvester/1.0 (contact: znakhumbledrummer@gmail.com)',
             'Accept': 'application/json'
           };
 

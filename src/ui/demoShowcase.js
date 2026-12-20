@@ -1,5 +1,5 @@
 // Prezentacja Edycji Publicznej GitHub (Karta Powitalna, Pasek Reakcji 3D, Tryb Kino, Pocztówki PNG)
-import { t, getLang, subscribeLang } from '../config/i18n.js';
+import { t, getLang, toggleLang, subscribeLang } from '../config/i18n.js';
 
 const WELCOME_DISMISSED_KEY = 'ekotone_demo_welcome_dismissed_v1';
 
@@ -7,6 +7,10 @@ export function initDemoShowcase(handlers = {}) {
   let cinemaMode = false;
   let sleeping = Boolean(handlers.initialSleeping);
   let creaturesCount = Number(handlers.initialCreaturesCount) === 2 ? 2 : 1;
+  let playTrayOpen = false;
+  let activeEnvironment = String(handlers.initialEnvironment || 'studio');
+  let activeHairstyle = Number(handlers.initialHairstyle) || 0;
+  let plasmaMode = Boolean(handlers.initialPlasmaMode);
   let toastDismissTimer = null;
   if (document.body) {
     document.body.dataset.cinemaManaged = '1';
@@ -66,13 +70,166 @@ export function initDemoShowcase(handlers = {}) {
   btnPostcard.className = 'demo-dock-btn is-accent whitespace-nowrap';
   btnPostcard.addEventListener('click', () => handlers.onCapturePostcard?.());
 
+  const btnMore = document.createElement('button');
+  btnMore.id = 'demo-btn-more';
+  btnMore.type = 'button';
+  btnMore.className = 'demo-dock-btn is-more whitespace-nowrap';
+  btnMore.setAttribute('aria-expanded', 'false');
+  btnMore.setAttribute('aria-controls', 'demo-play-tray');
+
+  const btnLang = document.createElement('button');
+  btnLang.id = 'demo-btn-lang';
+  btnLang.type = 'button';
+  btnLang.className = 'demo-dock-btn is-lang font-mono whitespace-nowrap';
+  btnLang.setAttribute('aria-label', 'Switch language PL / EN');
+  btnLang.addEventListener('click', () => toggleLang());
+
   poseDock.appendChild(btnJoy);
   poseDock.appendChild(btnSalto);
   poseDock.appendChild(btnSleep);
   poseDock.appendChild(btnWave);
   poseDock.appendChild(btnCreatures);
   poseDock.appendChild(btnPostcard);
+  if (handlers.enableExtendedPlayTray !== false) {
+    poseDock.appendChild(btnMore);
+  }
+  poseDock.appendChild(btnLang);
   document.body.appendChild(poseDock);
+
+  // 1b. Rozwijany pasek rozszerzonych zabaw Ekotona (Sceny, Triki, Fryzury, Plazma, Reset Kamery)
+  const playTray = document.createElement('div');
+  playTray.id = 'demo-play-tray';
+  playTray.className = 'demo-play-tray';
+  playTray.setAttribute('role', 'toolbar');
+  playTray.setAttribute('aria-label', 'Extended Ekotone 3D Play Controls');
+  playTray.hidden = true;
+
+  const sceneIds = [
+    { id: 'studio', labelKey: 'dockSceneStudio', keyNum: '1' },
+    { id: 'multiverse', labelKey: 'dockSceneMultiverse', keyNum: '2' },
+    { id: 'meadow', labelKey: 'dockSceneMeadow', keyNum: '3' },
+    { id: 'highrise', labelKey: 'dockSceneHighrise', keyNum: '4' }
+  ];
+  const trickDefs = [
+    { id: 'frontflip', labelKey: 'dockTrickFlip' },
+    { id: 'corkscrew', labelKey: 'dockTrickCork' },
+    { id: 'starDance', labelKey: 'dockTrickDance' }
+  ];
+  const hairDefs = [
+    { id: 0, labelKey: 'dockHairNatural' },
+    { id: 1, labelKey: 'dockHairCrest' },
+    { id: 2, labelKey: 'dockHairPuff' },
+    { id: 3, labelKey: 'dockHairSleek' }
+  ];
+
+  const sceneLabel = document.createElement('span');
+  sceneLabel.className = 'demo-tray-label';
+  const sceneGroup = document.createElement('div');
+  sceneGroup.className = 'demo-tray-group';
+  sceneGroup.appendChild(sceneLabel);
+  const sceneButtons = sceneIds.map((sc) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+    b.dataset.scene = sc.id;
+    b.title = `${sc.keyNum}`;
+    b.addEventListener('click', () => {
+      activeEnvironment = sc.id;
+      syncTrayStates();
+      handlers.onSelectEnvironment?.(sc.id);
+    });
+    sceneGroup.appendChild(b);
+    return { ...sc, el: b };
+  });
+
+  const trickLabel = document.createElement('span');
+  trickLabel.className = 'demo-tray-label';
+  const trickGroup = document.createElement('div');
+  trickGroup.className = 'demo-tray-group';
+  trickGroup.appendChild(trickLabel);
+  const trickButtons = trickDefs.map((tr) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+    b.dataset.trick = tr.id;
+    b.addEventListener('click', () => handlers.onTrick?.(tr.id));
+    trickGroup.appendChild(b);
+    return { ...tr, el: b };
+  });
+
+  const furLabel = document.createElement('span');
+  furLabel.className = 'demo-tray-label';
+  const furGroup = document.createElement('div');
+  furGroup.className = 'demo-tray-group';
+  furGroup.appendChild(furLabel);
+  const hairButtons = hairDefs.map((hr) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+    b.dataset.hairstyle = String(hr.id);
+    b.addEventListener('click', () => {
+      activeHairstyle = hr.id;
+      syncTrayStates();
+      handlers.onSelectHairstyle?.(hr.id);
+    });
+    furGroup.appendChild(b);
+    return { ...hr, el: b };
+  });
+
+  const btnPlasma = document.createElement('button');
+  btnPlasma.id = 'demo-btn-plasma';
+  btnPlasma.type = 'button';
+  btnPlasma.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+  btnPlasma.addEventListener('click', () => {
+    plasmaMode = !plasmaMode;
+    syncTrayStates();
+    handlers.onTogglePlasma?.(plasmaMode);
+  });
+
+  const btnResetCam = document.createElement('button');
+  btnResetCam.id = 'demo-btn-reset-cam';
+  btnResetCam.type = 'button';
+  btnResetCam.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+  btnResetCam.title = 'R';
+  btnResetCam.addEventListener('click', () => handlers.onResetCamera?.());
+
+  furGroup.appendChild(btnPlasma);
+  furGroup.appendChild(btnResetCam);
+
+  playTray.appendChild(sceneGroup);
+  playTray.appendChild(trickGroup);
+  playTray.appendChild(furGroup);
+  document.body.appendChild(playTray);
+
+  const syncMoreBtn = () => {
+    const lang = getLang();
+    btnMore.textContent = playTrayOpen ? t('dockLess', lang) : t('dockMore', lang);
+    btnMore.classList.toggle('is-active', playTrayOpen);
+    btnMore.setAttribute('aria-expanded', String(playTrayOpen));
+    playTray.hidden = !playTrayOpen;
+  };
+
+  const syncTrayStates = () => {
+    const lang = getLang();
+    sceneButtons.forEach(({ id, el }) => {
+      const isActive = activeEnvironment === id;
+      el.classList.toggle('is-active', isActive);
+      el.setAttribute('aria-pressed', String(isActive));
+    });
+    hairButtons.forEach(({ id, el }) => {
+      const isActive = activeHairstyle === id;
+      el.classList.toggle('is-active', isActive);
+      el.setAttribute('aria-pressed', String(isActive));
+    });
+    btnPlasma.textContent = plasmaMode ? t('dockPlasmaOn', lang) : t('dockPlasmaOff', lang);
+    btnPlasma.classList.toggle('is-active', plasmaMode);
+    btnPlasma.setAttribute('aria-pressed', String(plasmaMode));
+  };
+
+  btnMore.addEventListener('click', () => {
+    playTrayOpen = !playTrayOpen;
+    syncMoreBtn();
+  });
 
   // 2. Pigułka Wyjścia z Trybu Kino
   const cinemaExitPill = document.createElement('button');
@@ -203,6 +360,25 @@ export function initDemoShowcase(handlers = {}) {
     syncCreaturesBtn();
     btnPostcard.textContent = t('dockPostcard', lang);
     btnPostcard.title = lang === 'en' ? 'Capture PNG postcard from 3D scene' : 'Zrób pamiątkową pocztówkę PNG ze sceny 3D';
+    btnLang.textContent = lang === 'en' ? 'EN / PL' : 'PL / EN';
+    btnLang.title = lang === 'en' ? 'Switch interface to Polish' : 'Przełącz interfejs na język angielski';
+    syncMoreBtn();
+
+    sceneLabel.textContent = t('dockTrayScenes', lang);
+    sceneButtons.forEach(({ labelKey, el }) => {
+      el.textContent = t(labelKey, lang);
+    });
+    trickLabel.textContent = t('dockTrayTricks', lang);
+    trickButtons.forEach(({ labelKey, el }) => {
+      el.textContent = t(labelKey, lang);
+    });
+    furLabel.textContent = t('dockTrayFur', lang);
+    hairButtons.forEach(({ labelKey, el }) => {
+      el.textContent = t(labelKey, lang);
+    });
+    btnResetCam.textContent = t('dockResetCam', lang);
+    syncTrayStates();
+
     cinemaExitPill.textContent = t('cinemaExit', lang);
 
     const toastTitle = postcardToast.querySelector('.postcard-toast-title');
@@ -288,6 +464,26 @@ export function initDemoShowcase(handlers = {}) {
         syncCreaturesBtn();
       }
     },
+    setActiveEnvironment(envId) {
+      if (envId && activeEnvironment !== envId) {
+        activeEnvironment = envId;
+        syncTrayStates();
+      }
+    },
+    setActiveHairstyle(styleId) {
+      const next = Number(styleId) || 0;
+      if (activeHairstyle !== next) {
+        activeHairstyle = next;
+        syncTrayStates();
+      }
+    },
+    setPlasmaMode(active) {
+      const next = Boolean(active);
+      if (plasmaMode !== next) {
+        plasmaMode = next;
+        syncTrayStates();
+      }
+    },
     openWelcomeCard,
     closeWelcomeCard,
     showPostcardToast(dataUrl, filename = `${t('postcardFilePrefix')}.png`) {
@@ -314,6 +510,7 @@ export function initDemoShowcase(handlers = {}) {
       window.removeEventListener('keydown', onKeyDown);
       if (toastDismissTimer) clearTimeout(toastDismissTimer);
       poseDock.remove();
+      playTray.remove();
       cinemaExitPill.remove();
       postcardToast.remove();
       welcomeCard?.remove();
