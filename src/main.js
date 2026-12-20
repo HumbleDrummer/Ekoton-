@@ -2088,9 +2088,13 @@ try {
 } catch {}
 
 let performanceMode = isMobileDevice || isSoftwareRenderer; // Enabled by default on mobile/software GPU for instantaneous 60 FPS
-let targetDPR = isSoftwareRenderer ? 0.65 : (isMobileDevice ? 1.0 : Math.min(window.devicePixelRatio || 1, 2));
+let targetDPR = isSoftwareRenderer ? 0.5 : (isMobileDevice ? 1.0 : Math.min(window.devicePixelRatio || 1, 2));
 let currentDPR = targetDPR;
 renderer.setPixelRatio(currentDPR);
+if (isSoftwareRenderer) {
+  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.autoUpdate = false;
+}
 
 let isRecordMode = false;
 let autoFPSGuard = true; // Always protect 60 FPS automatically
@@ -2337,8 +2341,14 @@ let hudTelemetryTimer = 0.0;
 
 let speechWindRipple = 0.0;
 
+let swNextRenderAt = 0;
+
 function animate() {
   requestAnimationFrame(animate);
+
+  if (isSoftwareRenderer && performance.now() < swNextRenderAt) {
+    return;
+  }
 
   const dt = Math.min(clock.getDelta(), 0.033);
   const vsModal = document.getElementById('ekotone-voice-studio-modal');
@@ -2675,7 +2685,14 @@ function animate() {
     u.uQuantumCollapseFlash.value = 0.0;
   }
 
-  renderer.render(scene, camera);
+  if (isSoftwareRenderer) {
+    const t0 = performance.now();
+    renderer.render(scene, camera);
+    const renderMs = performance.now() - t0;
+    swNextRenderAt = performance.now() + Math.min(90, Math.max(16, renderMs * 0.35));
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 animate();

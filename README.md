@@ -122,11 +122,11 @@ To enable live hosting on GitHub: **Settings → Pages → Source: GitHub Action
 
 This repository uses a layered legal and security package that grants open-source code permissions while strictly protecting the **Ekotone** and **Puffik** brand:
 
-- **Creator / Author (*Wykonawca*)**: **znakhumbledrummer** — `znakhumbledrummer@gmail.com`
+- **Creator / Author (*Wykonawca*)**: **znakhumbledrummer ([HumbleDrummer](https://github.com/HumbleDrummer))** — `znakhumbledrummer@gmail.com`
 - **Source Code**: [`Apache License 2.0`](./LICENSE) *(Sections 1–9 preserved verbatim; patent grant + explicit trademark exclusion in Section 6; creator attribution in Appendix)*
 - **Attribution Notice**: [`NOTICE`](./NOTICE) *(must be preserved in all copies and forks — Section 4d)*
 - **Brand & Trademark Policy**: [`TRADEMARKS.md`](./TRADEMARKS.md) *(rules covering Ekotone, Ekotone 3D, Puffik, icons, preview imagery, and gallery)*
 - **Security Policy**: [`SECURITY.md`](./SECURITY.md) *(private vulnerability disclosure & built-in safeguards)*
 - **Contributing & DCO**: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 
-Legal, brand & security contact: **znakhumbledrummer** — **znakhumbledrummer@gmail.com**
+Legal, brand & security contact: **znakhumbledrummer (HumbleDrummer)** — **znakhumbledrummer@gmail.com**

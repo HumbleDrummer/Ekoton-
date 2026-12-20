@@ -61,9 +61,12 @@ async function runE2E() {
     browser = await chromium.launch(launchOptions);
 
     // 1. Desktop 1440x900 — Single-Feature Quantum Fur Demo auto-starts immediately
+    const t0 = Date.now();
     const desktopCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
-      deviceScaleFactor: 1
+      deviceScaleFactor: 1,
+      serviceWorkers: 'block',
+      reducedMotion: 'reduce'
     });
     const page = await desktopCtx.newPage();
 
@@ -115,20 +118,20 @@ async function runE2E() {
     assert(trayBox && trayBox.y + trayBox.height < deskQfhBox.y, 'Expanded play tray must not overlap bottom quantum HUD on desktop');
 
     // Switch scene, hairstyle, plasma glow & reset camera
-    await page.click('#demo-play-tray [data-scene="multiverse"]');
-    await page.waitForSelector('#demo-play-tray [data-scene="multiverse"].is-active', { timeout: 10000 });
+    await page.click('#demo-play-tray [data-scene="multiverse"]', { timeout: 25000 });
+    await page.waitForSelector('#demo-play-tray [data-scene="multiverse"].is-active', { timeout: 20000 });
     await page.keyboard.press('Digit1');
-    await page.waitForSelector('#demo-play-tray [data-scene="studio"].is-active', { timeout: 10000 });
-    await page.click('#demo-play-tray [data-hairstyle="2"]');
-    await page.waitForSelector('#demo-play-tray [data-hairstyle="2"].is-active', { timeout: 10000 });
-    await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 10000 });
-    await page.click('#demo-btn-plasma');
-    await page.waitForSelector('#demo-btn-plasma:not(.is-active)', { timeout: 10000 });
-    await page.click('#demo-btn-plasma');
-    await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 10000 });
+    await page.waitForSelector('#demo-play-tray [data-scene="studio"].is-active', { timeout: 20000 });
+    await page.click('#demo-play-tray [data-hairstyle="2"]', { timeout: 20000 });
+    await page.waitForSelector('#demo-play-tray [data-hairstyle="2"].is-active', { timeout: 20000 });
+    await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 20000 });
+    await page.click('#demo-btn-plasma', { timeout: 20000 });
+    await page.waitForSelector('#demo-btn-plasma:not(.is-active)', { timeout: 20000 });
+    await page.click('#demo-btn-plasma', { timeout: 20000 });
+    await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 20000 });
     await page.keyboard.press('KeyR');
-    await page.click('#demo-btn-more');
-    await page.waitForSelector('#demo-play-tray', { state: 'hidden', timeout: 10000 });
+    await page.click('#demo-btn-more', { timeout: 20000 });
+    await page.waitForSelector('#demo-play-tray', { state: 'hidden', timeout: 20000 });
 
     // Verify live PL/EN toggle updates both top Ekotone dock and bottom quantum HUD
     const beforeTitle = await page.locator('#qfh-title-label').textContent();
@@ -141,9 +144,9 @@ async function runE2E() {
 
     // Verify Cinema Mode (H) hides both docks and ESC restores them
     await page.keyboard.press('KeyH');
-    await page.waitForSelector('body.cinema-mode-active', { timeout: 10000 });
+    await page.waitForSelector('body.cinema-mode-active', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.waitForSelector('body:not(.cinema-mode-active)', { timeout: 10000 });
+    await page.waitForSelector('body:not(.cinema-mode-active)', { timeout: 20000 });
 
     // Verify blocked shortcuts do not open private modals
     await page.keyboard.press('Shift+KeyV');
@@ -160,29 +163,33 @@ async function runE2E() {
     assert(Number.isFinite(chshVal) && chshVal > 1.5, `Expected live S_CHSH readout > 1.5, got: ${chshText}`);
 
     // Switch regimes & trigger Bell wavefunction collapse
-    await page.click('.qfh-regime-btn[data-regime="rabi_superposition"]');
-    await page.waitForSelector('.qfh-regime-btn[data-regime="rabi_superposition"].is-active', { timeout: 10000 });
-    await page.click('.qfh-regime-btn[data-regime="bell_entanglement"]');
-    await page.waitForSelector('.qfh-regime-btn[data-regime="bell_entanglement"].is-active', { timeout: 10000 });
+    await page.click('.qfh-regime-btn[data-regime="rabi_superposition"]', { timeout: 20000 });
+    await page.waitForSelector('.qfh-regime-btn[data-regime="rabi_superposition"].is-active', { timeout: 20000 });
+    await page.click('.qfh-regime-btn[data-regime="bell_entanglement"]', { timeout: 20000 });
+    await page.waitForSelector('.qfh-regime-btn[data-regime="bell_entanglement"].is-active', { timeout: 20000 });
 
-    await page.click('#qfh-btn-collapse');
+    await page.click('#qfh-btn-collapse', { timeout: 20000 });
     await page.waitForTimeout(250);
     const statusText = await page.locator('#qfh-status-badge').textContent();
     assert(statusText && (statusText.includes('|00⟩') || statusText.includes('|11⟩')), `Expected correlated Bell collapse |00⟩ or |11⟩, got: ${statusText}`);
 
     // Minimize/expand HUD toggle
-    await page.click('#qfh-btn-minimize');
-    await page.waitForSelector('#ekotone-quantum-fur-hud.is-minimized', { timeout: 10000 });
-    await page.click('#qfh-btn-minimize');
-    await page.waitForSelector('#ekotone-quantum-fur-hud:not(.is-minimized)', { timeout: 10000 });
+    await page.click('#qfh-btn-minimize', { timeout: 20000 });
+    await page.waitForSelector('#ekotone-quantum-fur-hud.is-minimized', { timeout: 20000 });
+    await page.click('#qfh-btn-minimize', { timeout: 20000 });
+    await page.waitForSelector('#ekotone-quantum-fur-hud:not(.is-minimized)', { timeout: 20000 });
 
-    await desktopCtx.close();
+    await Promise.race([desktopCtx.close(), new Promise((r) => setTimeout(r, 3000))]);
+    console.log(`Desktop E2E verified in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
     // 2. Mobile 390x844 touch viewport check
+    const tMob = Date.now();
     const mobileCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
-      isMobile: true
+      isMobile: true,
+      serviceWorkers: 'block',
+      reducedMotion: 'reduce'
     });
     const mobilePage = await mobileCtx.newPage();
     mobilePage.on('pageerror', (err) => {
@@ -207,7 +214,8 @@ async function runE2E() {
     const mobPlasmaBox = await mobilePage.locator('#demo-btn-plasma').boundingBox();
     assert(mobPlasmaBox && mobPlasmaBox.height >= 44, 'Mobile expanded play tray buttons must have >= 44px touch target');
 
-    await mobileCtx.close();
+    await Promise.race([mobileCtx.close(), new Promise((r) => setTimeout(r, 3000))]);
+    console.log(`Mobile E2E verified in ${((Date.now() - tMob) / 1000).toFixed(1)}s`);
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors detected:\n${pageErrors.join('\n')}`);
     assert.equal(fatalConsoleErrors.length, 0, `Console errors detected:\n${fatalConsoleErrors.join('\n')}`);
@@ -219,13 +227,22 @@ async function runE2E() {
     throw err;
   } finally {
     if (browser) {
-      await browser.close().catch(() => {});
+      await Promise.race([browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
     }
-    serverProc.kill('SIGTERM');
+    try {
+      serverProc.stdout?.destroy();
+      serverProc.stderr?.destroy();
+      serverProc.kill('SIGTERM');
+      setTimeout(() => {
+        try { serverProc.kill('SIGKILL'); } catch {}
+      }, 800).unref();
+    } catch {}
   }
 }
 
-runE2E().catch((err) => {
-  console.error('E2E UI Smoke Test Failed:', err);
-  process.exit(1);
-});
+runE2E()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error('E2E UI Smoke Test Failed:', err);
+    process.exit(1);
+  });

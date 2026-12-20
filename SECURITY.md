@@ -1,6 +1,6 @@
 # Security Policy · Polityka Bezpieczeństwa
 
-Maintainer / Creator (*Wykonawca*): **znakhumbledrummer** — **znakhumbledrummer@gmail.com**
+Maintainer / Creator (*Wykonawca*): **znakhumbledrummer (HumbleDrummer)** — **znakhumbledrummer@gmail.com**
 
 ---
 
@@ -19,7 +19,7 @@ The security of the **Ekotone 3D** source code, users, and runtime infrastructur
 
 **Do not report security vulnerabilities in public GitHub Issues or Pull Requests.**
 
-Send a confidential report directly to the project creator/maintainer (**znakhumbledrummer**):
+Send a confidential report directly to the project creator/maintainer (**znakhumbledrummer (HumbleDrummer)**):
 - **Email:** `znakhumbledrummer@gmail.com`
 - **Subject:** `[SECURITY] Ekotone 3D — brief summary`
 
@@ -56,7 +56,7 @@ Bezpieczeństwo kodu źródłowego, użytkowników oraz infrastruktury **Ekotone
 
 **Nie zgłaszaj luk bezpieczeństwa w publicznych zgłoszeniach (Issues) ani Pull Requestach.**
 
-Wyślij poufne zgłoszenie bezpośrednio do twórcy/opiekuna projektu (**znakhumbledrummer**):
+Wyślij poufne zgłoszenie bezpośrednio do twórcy/opiekuna projektu (**znakhumbledrummer (HumbleDrummer)**):
 - **E-mail:** `znakhumbledrummer@gmail.com`
 - **Temat:** `[SECURITY] Ekotone 3D — krótki opis`
 

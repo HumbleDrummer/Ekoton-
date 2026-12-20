@@ -10612,6 +10612,9 @@ body.hud4d-creature-sleeping #ekotone-persistent-hud .hud-glass-skin {
 body.gpu-glass-safe #scene-nav,
 body.gpu-glass-safe #page-nav,
 body.gpu-glass-safe #ui-root,
+body.gpu-glass-safe #demo-pose-dock,
+body.gpu-glass-safe .demo-play-tray,
+body.gpu-glass-safe .qfh-dock,
 body.gpu-glass-safe .floating-store-trigger,
 body.gpu-glass-safe #ekotone-persistent-hud .hud-glass-skin,
 body.gpu-glass-safe .cmap-fullscreen-overlay,
@@ -17142,6 +17145,12 @@ body.cinema-mode-active #ekotone-quantum-fur-hud {
 .demo-tray-btn {
   padding: 5px 9px;
   font-size: 11.5px;
+}
+
+#demo-btn-plasma {
+  min-width: 112px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 body.single-feature-quantum-demo .qfh-dock {

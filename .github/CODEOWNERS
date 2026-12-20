@@ -1,17 +1,16 @@
 # Ekotone 3D — Code Ownership
-# Creator / Author (Wykonawca): znakhumbledrummer <znakhumbledrummer@gmail.com>
-# Adjust @znakhumbledrummer below if your GitHub username differs.
+# Creator / Author (Wykonawca): znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>
 
 # Default owner for the entire repository
-* @znakhumbledrummer
+* @HumbleDrummer
 
 # Legal, licensing, trademark & security policies require explicit owner review
-/LICENSE @znakhumbledrummer
-/NOTICE @znakhumbledrummer
-/TRADEMARKS.md @znakhumbledrummer
-/SECURITY.md @znakhumbledrummer
-/CONTRIBUTING.md @znakhumbledrummer
-/server.js @znakhumbledrummer
-/vite.config.ts @znakhumbledrummer
-/releaseAuthCore.cjs @znakhumbledrummer
-/.github/ @znakhumbledrummer
+/LICENSE @HumbleDrummer
+/NOTICE @HumbleDrummer
+/TRADEMARKS.md @HumbleDrummer
+/SECURITY.md @HumbleDrummer
+/CONTRIBUTING.md @HumbleDrummer
+/server.js @HumbleDrummer
+/vite.config.ts @HumbleDrummer
+/releaseAuthCore.cjs @HumbleDrummer
+/.github/ @HumbleDrummer

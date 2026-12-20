@@ -8,7 +8,7 @@ Ten dokument określa zasady korzystania z nazw, znaków graficznych, wizerunku 
 
 ## 1. Chronione oznaczenia / Protected Marks
 
-Następujące nazwy i zasoby wizualne stanowią wyłączną własność twórcy/wykonawcy projektu **znakhumbledrummer** (`znakhumbledrummer@gmail.com`) i **nie są objęte** licencją open-source na kod źródłowy:
+Następujące nazwy i zasoby wizualne stanowią wyłączną własność twórcy/wykonawcy projektu **znakhumbledrummer (HumbleDrummer)** (`znakhumbledrummer@gmail.com`) i **nie są objęte** licencją open-source na kod źródłowy:
 
 - **Ekotone** oraz **Ekotone 3D** (nazwa produktu, projektu i dema)
 - **Puffik** (nazwa towarzysza 3D)
@@ -29,7 +29,7 @@ Możesz używać nazwy **Ekotone 3D** bez odrębnej pisemnej zgody wyłącznie w
 
 ## 3. Użycie zabronione / Prohibited Uses
 
-Bez wyraźnej pisemnej zgody właściciela **znakhumbledrummer** (`znakhumbledrummer@gmail.com`) zabrania się:
+Bez wyraźnej pisemnej zgody właściciela **znakhumbledrummer (HumbleDrummer)** (`znakhumbledrummer@gmail.com`) zabrania się:
 
 - Używania nazw **Ekotone**, **Ekotone 3D** lub **Puffik** jako nazwy własnego produktu, aplikacji, domeny internetowej, profilu w mediach społecznościowych, konta sklepu lub forka komercyjnego.
 - Wprowadzania użytkowników w błąd poprzez sugerowanie, że zmodyfikowana wersja jest oficjalnym wydaniem, jest wspierana, certyfikowana lub sponsorowana przez twórcę Ekotone.
@@ -53,6 +53,6 @@ Zgodnie z Sekcją 4(b) oraz Sekcją 6 Apache 2.0, jeżeli publikujesz zmodyfikow
 
 Pytania dotyczące zgody na użycie znaku, partnerstw lub zgłoszenia naruszeń marki kieruj na adres:
 
-**znakhumbledrummer** — **znakhumbledrummer@gmail.com**
+**znakhumbledrummer (HumbleDrummer)** — **znakhumbledrummer@gmail.com**
 
 *Niniejsza polityka stanowi uzupełnienie praw autorskich i patentowych wynikających z Apache License 2.0 i nie ogranicza uprawnień do samego kodu źródłowego nadanych przez tę licencję.*

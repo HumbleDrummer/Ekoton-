@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "license": "Apache-2.0",
-  "author": "znakhumbledrummer <znakhumbledrummer@gmail.com>",
+  "author": "znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>",
   "description": "Interactive 3D WebGL2/GPGPU fur physics and Marschner hair shading simulation for a stylized creature across studio, nature, and live AR camera environments.",
   "scripts": {
     "predev": "[ -d node_modules/.bin ] || bun install || npm install",

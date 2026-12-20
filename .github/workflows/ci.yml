@@ -12,6 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,12 +28,16 @@ jobs:
             echo "ERROR: Private files (.env or OWNER_GUIDE.local.md) must never be committed!"
             exit 1
           fi
-          for f in LICENSE NOTICE TRADEMARKS.md SECURITY.md CONTRIBUTING.md .github/CODEOWNERS .github/dependabot.yml; do
+          for f in LICENSE NOTICE TRADEMARKS.md SECURITY.md CONTRIBUTING.md package-lock.json .github/CODEOWNERS .github/dependabot.yml; do
             if [ ! -f "$f" ]; then
-              echo "ERROR: Required legal/governance file missing: $f"
+              echo "ERROR: Required legal/governance/lockfile missing: $f"
               exit 1
             fi
           done
+          if grep -q '@znakhumbledrummer' .github/CODEOWNERS; then
+            echo "ERROR: .github/CODEOWNERS must use the GitHub handle @HumbleDrummer!"
+            exit 1
+          fi
           if grep -rnI --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist --exclude=ci.yml 'demo@ekotone[.]example' . >/dev/null 2>&1; then
             echo "ERROR: Legacy placeholder email must not remain in repository!"
             exit 1

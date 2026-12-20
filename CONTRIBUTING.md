@@ -23,5 +23,5 @@ npm run dev
 
 1. **Testy i kompilacja / Checks**: Przed zgłoszeniem zmian uruchom `npm run lint`, `npm test` oraz `npm run build`.
 2. **Dwujęzyczność / Bilingual UI**: Wszystkie nowe etykiety interfejsu dodawaj jednocześnie dla wersji `pl` i `en` w słowniku tłumaczeń (`src/config/i18n.js`).
-3. **Bezpieczeństwo / Security Hygiene**: Nigdy nie umieszczaj kluczy API (`GEMINI_API_KEY`, `ADMIN_UNLOCK_SECRET`) w kodzie przeglądarkowym ani nie modyfikuj `.gitignore` w sposób osłabiający ochronę plików `.env` i `*.local.md`. Luki zgłaszaj wyłącznie prywatnie zgodnie z [`SECURITY.md`](./SECURITY.md) (**znakhumbledrummer** — `znakhumbledrummer@gmail.com`).
+3. **Bezpieczeństwo / Security Hygiene**: Nigdy nie umieszczaj kluczy API (`GEMINI_API_KEY`, `ADMIN_UNLOCK_SECRET`) w kodzie przeglądarkowym ani nie modyfikuj `.gitignore` w sposób osłabiający ochronę plików `.env` i `*.local.md`. Luki zgłaszaj wyłącznie prywatnie zgodnie z [`SECURITY.md`](./SECURITY.md) (**znakhumbledrummer (HumbleDrummer)** — `znakhumbledrummer@gmail.com`).
 4. **Dostępność i Mobile / A11y & Mobile**: Zachowaj cele dotykowe ≥ 44px w widoku mobilnym oraz obsługę klawiatury bez pułapek fokusu.

@@ -212,7 +212,7 @@ ${htmlWatermark.verticalBlockText}
 <body>
   <main class="capsule">
     <h1>EKOTONE BYT — KAPSUŁA ZERO-INSTALL (WINDOWS 11)</h1>
-    <div class="meta">Tryb: Autonomiczny Byt bez instalacji w systemie · Twórca: znakhumbledrummer · Kontakt: znakhumbledrummer@gmail.com · Epoka #${capsulePayload.epoch}</div>
+    <div class="meta">Tryb: Autonomiczny Byt bez instalacji w systemie · Twórca: znakhumbledrummer (HumbleDrummer) · Kontakt: znakhumbledrummer@gmail.com · Epoka #${capsulePayload.epoch}</div>
     <div class="grid">
       <div class="stat"><div class="stat-k">Ranga Fonetyczna</div><div class="stat-v">${capsulePayload.rank}</div></div>
       <div class="stat"><div class="stat-k">Punkty Fonetyczne</div><div class="stat-v">${capsulePayload.phoneticPoints} PF</div></div>
@@ -367,7 +367,7 @@ if errorlevel 1 (
     protocol: 'EKOTONE-WIN11-ZERO-INSTALL-V3',
     entityMode: 'AUTONOMOUS_BYT_NO_REGISTRY',
     generatedAt: generatedIso,
-    license: 'Apache-2.0 + NOTICE Trademark Policy (2026 znakhumbledrummer · Ekotone 3D Project <znakhumbledrummer@gmail.com>)',
+    license: 'Apache-2.0 + NOTICE Trademark Policy (2026 znakhumbledrummer (HumbleDrummer) · Ekotone 3D Project <znakhumbledrummer@gmail.com>)',
     mitLicenseSha256,
     ownerIdentity: chainSnap.ownerTag,
     algorithm: chainSnap.algorithm || 'DUAL: ECDSA-P256 + ECDSA-P384',

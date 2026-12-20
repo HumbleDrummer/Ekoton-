@@ -2,14 +2,14 @@
 // Zachowuje kompatybilne aliasy eksportów (MIT_LICENSE_*, getMitLicenseSha256) dla istniejących modułów.
 
 export const LICENSE_SPDX = 'Apache-2.0';
-export const LICENSE_OWNER = 'znakhumbledrummer (Creator / Author · Ekotone 3D Project <znakhumbledrummer@gmail.com>)';
+export const LICENSE_OWNER = 'znakhumbledrummer (HumbleDrummer · Ekotone 3D Project <znakhumbledrummer@gmail.com>)';
 export const LICENSE_OWNER_EMAIL = 'znakhumbledrummer@gmail.com';
 export const LICENSE_YEAR = 2026;
 export const LICENSE_COSIGN_PROTOCOL = 'APACHE2-EKOTONE-TRADEMARK-V2';
 
 export const APACHE_NOTICE_TEXT = `Ekotone 3D — Interactive Quantum Fur Simulation & Companion
-Copyright 2026 znakhumbledrummer (Creator / Author · Ekotone 3D Project)
-Creator / Author (Wykonawca): znakhumbledrummer <znakhumbledrummer@gmail.com>
+Copyright 2026 znakhumbledrummer (HumbleDrummer · Ekotone 3D Project)
+Creator / Author (Wykonawca): znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>
 
 Licensed under the Apache License, Version 2.0 (see ./LICENSE).
 This NOTICE file is distributed pursuant to Section 4(d) of the Apache License,
@@ -22,7 +22,7 @@ Protected marks NOT licensed under Apache-2.0:
   - "Puffik"
   - Character likeness, preview artwork, gallery, icons, and logos (see ./TRADEMARKS.md)
 
-Creator / Author   : znakhumbledrummer (Wykonawca)
+Creator / Author   : znakhumbledrummer (HumbleDrummer · Wykonawca)
 License Identifier : Apache-2.0 (Sections 1-9 preserved verbatim in ./LICENSE)
 Trademark Policy   : TRADEMARKS.md (All brand rights reserved)
 Security Policy    : SECURITY.md
