@@ -46,10 +46,12 @@ async function runE2E() {
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
         '--use-gl=angle',
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
-        '--ignore-gpu-blocklist'
+        '--ignore-gpu-blocklist',
+        '--disable-gpu-vsync'
       ]
     };
     const defaultExec = chromium.executablePath();

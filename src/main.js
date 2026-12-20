@@ -1075,7 +1075,10 @@ if (voiceEngine.subscribeARExpression) {
       return;
     }
     if (payload && (payload.isRecall || payload.setId === 'activeRecallMemory') && creature.triggerRecallExpression) {
-      creature.triggerRecallExpression(payload.durationSec || 6.4, payload.intensity || 1.25);
+      creature.triggerRecallExpression({
+        duration: payload.durationSec || 6.4,
+        intensity: payload.intensity || 1.25
+      });
     }
     if (payload && (payload.arModeActive || payload.forceTrigger || payload.isRecall) && creature.triggerARFacialExpressionSet) {
       creature.triggerARFacialExpressionSet(payload.setId, {
@@ -2094,6 +2097,7 @@ renderer.setPixelRatio(currentDPR);
 if (isSoftwareRenderer) {
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.autoUpdate = false;
+  document.body.classList.add('gpu-glass-safe');
 }
 
 let isRecordMode = false;
@@ -2436,13 +2440,13 @@ function animate() {
   }
 
   // Update zero-G cosmic companion
+  cosmicCompanion.setSleepMode?.(creature.isSleeping());
   cosmicCompanion.update(
     dt,
     elapsedTime,
     creature.root.position,
     isPointerOverCreature,
-    boopShockwave,
-    creature.isSleeping()
+    boopShockwave
   );
 
   // Step continuous quantum fur evolution (Zero-GC) before updating Puffik & 3D Bridge
@@ -2689,7 +2693,7 @@ function animate() {
     const t0 = performance.now();
     renderer.render(scene, camera);
     const renderMs = performance.now() - t0;
-    swNextRenderAt = performance.now() + Math.min(90, Math.max(16, renderMs * 0.35));
+    swNextRenderAt = performance.now() + Math.min(220, Math.max(24, renderMs * 0.6));
   } else {
     renderer.render(scene, camera);
   }

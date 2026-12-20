@@ -82,13 +82,12 @@ class OwnerSecurityEnclave {
   }
 
   generateRandomSalt() {
-    const array = new Uint8Array(16);
     const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
-    if (cryptoApi && cryptoApi.getRandomValues) {
-      cryptoApi.getRandomValues(array);
-    } else {
-      for (let i = 0; i < 16; i++) array[i] = Math.floor(Math.random() * 256);
+    if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+      throw new Error('Web Crypto CSPRNG (crypto.getRandomValues) is required for cryptographic salt generation.');
     }
+    const array = new Uint8Array(16);
+    cryptoApi.getRandomValues(array);
     return Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
   }
 
@@ -140,8 +139,14 @@ class OwnerSecurityEnclave {
   }
 
   logAudit(action, details) {
+    const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    const suffixBytes = new Uint8Array(4);
+    if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+      cryptoApi.getRandomValues(suffixBytes);
+    }
+    const suffixHex = Array.from(suffixBytes, (b) => b.toString(16).padStart(2, '0')).join('');
     this.auditLogs.unshift({
-      id: `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      id: `sec_${Date.now()}_${suffixHex}`,
       timestamp: new Date().toISOString(),
       action,
       details,

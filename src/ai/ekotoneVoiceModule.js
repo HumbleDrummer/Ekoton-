@@ -23,6 +23,14 @@ export const EKOTONE_VOICE_STORAGE_KEY = 'ekotone_voice_module_v1';
 export const EKOTONE_VOICE_BACKUP_KEY = 'ekotone_voice_module_backup_v1';
 export const EKOTONE_VOICE_SCHEMA_VERSION = 1;
 
+function compareStringsCodePoint(a, b) {
+  const sa = String(a);
+  const sb = String(b);
+  if (sa < sb) return -1;
+  if (sa > sb) return 1;
+  return 0;
+}
+
 // Suma kontrolna FNV-1a (32-bit) dla weryfikacji integralności danych w LocalStorage
 export function computeEkotoneVoiceChecksum(data) {
   const canonical = JSON.stringify({
@@ -31,9 +39,9 @@ export function computeEkotoneVoiceChecksum(data) {
     xp: Number(data?.xp || 0),
     pers: String(data?.personality || 'explorer'),
     mode: String(data?.synthesisMode || 'hybrid'),
-    quests: Array.isArray(data?.completedQuests) ? [...data.completedQuests].sort() : [],
-    phrases: (data?.learnedPhrases || []).map((p) => p.id).sort(),
-    customDict: (data?.customDictionary || []).map((d) => d.word).sort(),
+    quests: Array.isArray(data?.completedQuests) ? [...data.completedQuests].sort(compareStringsCodePoint) : [],
+    phrases: (data?.learnedPhrases || []).map((p) => p.id).sort(compareStringsCodePoint),
+    customDict: (data?.customDictionary || []).map((d) => d.word).sort(compareStringsCodePoint),
     stats: {
       words: Number(data?.stats?.totalWordsSpoken || 0),
       pets: Number(data?.stats?.petCount || 0),

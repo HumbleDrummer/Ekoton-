@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const dns = require('dns').promises;
 const {
   getPublicReleaseMode,
   isOwnerAuthenticatedReq,
@@ -60,8 +61,16 @@ function checkAuthRateLimit(req) {
 }
 
 function isBlockedPrivateHost(rawHost) {
-  const h = String(rawHost || '').toLowerCase().replace(/^\[|\]$/g, '');
+  let h = String(rawHost || '').toLowerCase().trim().replace(/^\[|\]$/g, '');
   if (!h) return true;
+  if (h.startsWith('::ffff:')) {
+    const mapped = h.slice(7);
+    if (mapped.includes('.')) {
+      h = mapped;
+    } else {
+      return true;
+    }
+  }
   if (
     h === 'localhost' ||
     h === 'ip6-localhost' ||
@@ -72,21 +81,97 @@ function isBlockedPrivateHost(rawHost) {
     h === '::' ||
     h.startsWith('fc') ||
     h.startsWith('fd') ||
-    h.startsWith('fe80:') ||
-    h.startsWith('::ffff:')
+    h.startsWith('fe80:')
   ) {
     return true;
   }
   const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (m) {
-    const [a, b] = [Number(m[1]), Number(m[2])];
+    const [a, b, c, d] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+    if (a > 255 || b > 255 || c > 255 || d > 255) return true;
     if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 192 && b === 168) return true;
     if (a >= 224) return true;
   }
   return false;
+}
+
+const ALLOWED_PROXY_PORTS = new Set(['', '80', '443']);
+
+async function isBlockedResolvedHost(hostname) {
+  if (isBlockedPrivateHost(hostname)) return true;
+  try {
+    const records = await dns.lookup(hostname, { all: true });
+    if (!Array.isArray(records) || records.length === 0) return true;
+    return records.some((rec) => isBlockedPrivateHost(rec.address));
+  } catch {
+    return true;
+  }
+}
+
+function stripBlockedHtmlBlocks(html) {
+  const input = String(html || '');
+  const lower = input.toLowerCase();
+  const blockedTags = ['script', 'style', 'noscript', 'svg'];
+  let out = '';
+  let i = 0;
+
+  while (i < input.length) {
+    const lt = input.indexOf('<', i);
+    if (lt === -1) {
+      out += input.slice(i);
+      break;
+    }
+    out += input.slice(i, lt);
+
+    let matchedTag = null;
+    for (const tag of blockedTags) {
+      if (lower.startsWith(`<${tag}`, lt)) {
+        const nextCh = lower[lt + 1 + tag.length];
+        if (!nextCh || nextCh === '>' || /\s/.test(nextCh)) {
+          matchedTag = tag;
+          break;
+        }
+      }
+    }
+
+    if (matchedTag) {
+      const closeIdx = lower.indexOf(`</${matchedTag}`, lt + 1);
+      if (closeIdx === -1) {
+        break;
+      }
+      const closeEnd = lower.indexOf('>', closeIdx);
+      if (closeEnd === -1) {
+        break;
+      }
+      out += ' ';
+      i = closeEnd + 1;
+    } else {
+      const gt = input.indexOf('>', lt + 1);
+      if (gt === -1) {
+        break;
+      }
+      out += ' ';
+      i = gt + 1;
+    }
+  }
+
+  return out;
+}
+
+function extractHtmlTitleLinear(rawHtml, fallbackTitle) {
+  const lower = rawHtml.toLowerCase();
+  const start = lower.indexOf('<title');
+  if (start === -1) return fallbackTitle;
+  const openEnd = rawHtml.indexOf('>', start);
+  if (openEnd === -1) return fallbackTitle;
+  const closeStart = lower.indexOf('</title>', openEnd + 1);
+  if (closeStart === -1) return fallbackTitle;
+  const candidate = rawHtml.slice(openEnd + 1, closeStart).replace(/\s+/g, ' ').trim();
+  return candidate || fallbackTitle;
 }
 
 function readJsonBody(req, maxBytes = MAX_JSON_BYTES) {
@@ -148,7 +233,7 @@ const MIME_TYPES = {
 const server = http.createServer((req, res) => {
   applySecurityHeaders(res);
   try {
-    const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const parsedUrl = new URL(req.url || '/', 'http://localhost');
     let pathname;
     try {
       pathname = decodeURIComponent(parsedUrl.pathname);
@@ -371,13 +456,18 @@ const server = http.createServer((req, res) => {
             return;
           }
 
-          if (targetUrl.protocol !== 'http:' && targetUrl.protocol !== 'https:') {
-            sendJson(res, 400, { success: false, error: 'Dozwolone są wyłącznie adresy http:// oraz https://' });
+          if (
+            (targetUrl.protocol !== 'http:' && targetUrl.protocol !== 'https:') ||
+            !ALLOWED_PROXY_PORTS.has(targetUrl.port) ||
+            targetUrl.username ||
+            targetUrl.password
+          ) {
+            sendJson(res, 400, { success: false, error: 'Dozwolone są wyłącznie standardowe adresy http/https bez poświadczeń.' });
             return;
           }
 
-          // Bezpieczeństwo: blokada localhost, metadanych chmury i adresów prywatnych IPv4/IPv6 (SSRF guard)
-          if (isBlockedPrivateHost(targetUrl.hostname)) {
+          // Bezpieczeństwo: blokada localhost, metadanych chmury, adresów prywatnych oraz DNS rebinding (SSRF guard)
+          if (await isBlockedResolvedHost(targetUrl.hostname)) {
             sendJson(res, 403, { success: false, error: 'Dostęp do sieci wewnętrznych i localhost jest zablokowany' });
             return;
           }
@@ -388,7 +478,8 @@ const server = http.createServer((req, res) => {
             return;
           }
 
-          const webRes = await fetch(targetUrl.toString(), {
+          const safeFetchUrl = new URL(`${targetUrl.pathname}${targetUrl.search}`, `${targetUrl.protocol}//${targetUrl.host}`);
+          const webRes = await fetchModule(safeFetchUrl.href, {
             headers: {
               'User-Agent': 'Mozilla/5.0 (compatible; EkotoneWebScout/2.0)',
               'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
@@ -404,20 +495,9 @@ const server = http.createServer((req, res) => {
 
           const rawHtml = (await webRes.text()).slice(0, 512 * 1024);
 
-          // Ekstrakcja tytułu, metadanych i oczyszczonego tekstu (Reader Mode)
-          let title = targetUrl.hostname;
-          const titleMatch = rawHtml.match(/<title[^>]*>([^<]+)<\/title>/i);
-          if (titleMatch && titleMatch[1]) {
-            title = titleMatch[1].trim();
-          }
-
-          // Usuwanie skryptów, styli i niepotrzebnych tagów dla bezpiecznego podglądu tekstu
-          const sanitizedText = rawHtml
-            .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
-            .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
-            .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, ' ')
-            .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, ' ')
-            .replace(/<[^>]+>/g, ' ')
+          // Ekstrakcja tytułu i oczyszczonego tekstu w czasie liniowym O(n) bez podatności ReDoS
+          const title = extractHtmlTitleLinear(rawHtml, targetUrl.hostname);
+          const sanitizedText = stripBlockedHtmlBlocks(rawHtml)
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 15000); // do 15k znaków najważniejszej treści
@@ -425,7 +505,7 @@ const server = http.createServer((req, res) => {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({
             success: true,
-            url: targetUrl.toString(),
+            url: safeFetchUrl.href,
             title,
             status: webRes.status,
             contentType: webRes.headers.get('content-type') || 'text/html',
@@ -566,7 +646,7 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
                   if (block.partOfSpeech && pos === 'hasło') pos = block.partOfSpeech;
                   const defs = Array.isArray(block.definitions) ? block.definitions : [];
                   for (const def of defs.slice(0, 3)) {
-                    const txt = String(def.definition || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                    const txt = stripBlockedHtmlBlocks(def.definition || '').replace(/\s+/g, ' ').trim();
                     if (txt) cleanDefs.push(txt);
                   }
                 }
@@ -601,17 +681,25 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
       pathname = '/index.html';
     }
 
-    // Prevent directory traversal
-    const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
-    let filePath = path.join(ROOT_DIR, safePath);
+    // Prevent directory traversal via strict segment filtering + realpath containment
+    const safeSegments = pathname.split('/').filter((seg) => seg && seg !== '.' && seg !== '..' && !seg.includes('\\'));
+    let filePath = path.join(ROOT_DIR, ...safeSegments);
 
-    // Ensure the resolved path stays strictly inside ROOT_DIR
-    const resolvedRoot = path.resolve(ROOT_DIR);
-    const resolvedFile = path.resolve(filePath);
-    if (resolvedFile !== resolvedRoot && !resolvedFile.startsWith(resolvedRoot + path.sep)) {
+    const resolvedRoot = fs.realpathSync(ROOT_DIR);
+    const resolvedCandidate = path.resolve(filePath);
+    if (resolvedCandidate !== resolvedRoot && !resolvedCandidate.startsWith(resolvedRoot + path.sep)) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden');
       return;
+    }
+    if (fs.existsSync(resolvedCandidate)) {
+      const realCandidate = fs.realpathSync(resolvedCandidate);
+      if (realCandidate !== resolvedRoot && !realCandidate.startsWith(resolvedRoot + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden');
+        return;
+      }
+      filePath = realCandidate;
     }
 
     if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
@@ -660,5 +748,5 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Server listening on http://${HOST}:${PORT} (serving ${ROOT_DIR})`);
+  console.log(`Server listening on ${HOST}:${PORT} (serving ${ROOT_DIR})`);
 });

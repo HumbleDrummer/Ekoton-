@@ -67,6 +67,7 @@ let recallCapsuleEl = null;
 let recallCapsuleAutoHideTimer = null;
 let lastEvolutionLevelStage = 'lvl1';
 let confidenceTickerId = null;
+let activeRenderHudNeuroWidget = null;
 let activeCyberTheme = (typeof localStorage !== 'undefined' && localStorage.getItem(CYBER_THEME_STORAGE_KEY)) || 'netrunner';
 if (!CYBER_THEMES[activeCyberTheme]) activeCyberTheme = 'netrunner';
 let knowledgeExplorerState = { query: '', kind: 'all', onlineMsg: '' };
@@ -806,6 +807,7 @@ function createHudDom(context) {
       syncAdaptiveMenuEvolution(true, evo);
     }
   };
+  activeRenderHudNeuroWidget = renderHudNeuroWidget;
 
   // Montaż świecących cząsteczek HUD (pasek czatu + pole w zakładce Głos)
   const stripCanvas = document.getElementById('hud-confidence-strip-canvas');
@@ -2635,7 +2637,7 @@ export async function runQuickTerminalPrompt(promptText) {
   if (result && result.replyText) {
     appendHudMessage(result.replyText, 'entity', result.controlTriggered, true, null, result.speechMemoryCycle || null);
     updateZnakStatusUI();
-    renderHudNeuroWidget();
+    activeRenderHudNeuroWidget?.();
   }
   return result;
 }

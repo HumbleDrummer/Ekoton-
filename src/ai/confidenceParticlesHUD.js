@@ -72,7 +72,7 @@ export function createHUDConfidenceParticles(canvas, options = {}) {
     lastTime = now;
 
     // Pobierz bieżącą metrykę pewności obliczoną na podstawie częstotliwości interakcji
-    const conf = voiceEngine.getConfidenceMetrics(Date.now());
+    const conf = voiceEngine.getConfidenceMetrics();
     const targetConf = conf.confidenceLevel;
     smoothedConfidence += (targetConf - smoothedConfidence) * Math.min(1, dt * 4.5);
 

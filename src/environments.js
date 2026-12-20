@@ -3652,6 +3652,7 @@ export function createEnvironmentManager({ scene, renderer, container, keyLight,
   let lightEstimatedCallback = null;
   let lastLightEstTime = 0.0;
   let estLightAngle = -32;
+  let isSurfaceLocked = false;
   let estKeyIntensity = 1.42;
   let estRimIntensity = 1.25;
   let estAmbientIntensity = 0.68;
@@ -3699,14 +3700,29 @@ export function createEnvironmentManager({ scene, renderer, container, keyLight,
       const metrics = arLightingUtility.analyzeFrame(source, isCameraLive, 60);
       if (!metrics) return;
 
-      arLightingUtility.applyToScene(metrics, {
-        hemiLight,
-        rimLight,
-        renderer,
+      arLightingUtility.applyToScene({
+        simState: null,
         furSystem,
-        lightEstimatedCallback,
-        forceImmediate
+        renderer,
+        keyLight,
+        rimLight,
+        hemiLight
       });
+      if (typeof lightEstimatedCallback === 'function') {
+        const ls = arLightingUtility.lightState;
+        lightEstimatedCallback({
+          isManualReset: false,
+          forceImmediate,
+          keyColor: ls.keyColor,
+          lightAngle: ls.lightAngle,
+          lightIntensity: ls.keyIntensity,
+          rimIntensity: ls.rimIntensity,
+          ambientIntensity: ls.ambientIntensity,
+          exposure: ls.exposure,
+          kelvin: ls.kelvin,
+          luminancePct: ls.luminancePct
+        });
+      }
     } catch (_e) {
       // Ignore frame read exception during camera startup
     }
@@ -4284,7 +4300,7 @@ export function createEnvironmentManager({ scene, renderer, container, keyLight,
     isLightEstimationEnabled: () => lightEstimationEnabled,
     onSurfaceTracked: () => {},
     setSurfaceTrackingEnabled: () => {},
-    isSurfaceLocked: () => false,
+    isSurfaceLocked: () => isSurfaceLocked,
     estimatePlaneAt,
     triggerPlacementPulse,
     setARAnchor,

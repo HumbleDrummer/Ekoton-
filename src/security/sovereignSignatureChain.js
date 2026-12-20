@@ -95,7 +95,8 @@ class SovereignSignatureChain {
     this.listeners = new Set();
     this.lockdownEnabled = false;
     this.initPromise = null;
-    this.writeQueue = Promise.resolve();
+    /** @type {Promise<any>} */
+    this.writeQueue = Promise.resolve(null);
 
     this.loadState();
     this.initPromise = this.ensureGenesisAndKeys();

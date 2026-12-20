@@ -17148,7 +17148,7 @@ body.cinema-mode-active #ekotone-quantum-fur-hud {
 }
 
 #demo-btn-plasma {
-  min-width: 112px;
+  min-width: 124px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -17197,5 +17197,13 @@ body.single-feature-quantum-demo .qfh-dock {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .demo-dock-btn {
+    transition: none;
+  }
+  .demo-dock-btn:hover {
+    transform: none;
+  }
+}
 
 

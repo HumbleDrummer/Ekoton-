@@ -296,13 +296,13 @@ function renderContent() {
     drawProbabilityHistogram(snap);
   } else if (activeTab === 'qec') {
     body.innerHTML = renderQecTab(snap);
-    bindQecTabEvents(body, snap);
+    bindQecTabEvents(body);
   } else if (activeTab === 'tech20') {
     body.innerHTML = renderTech20Tab(snap);
-    bindTech20TabEvents(body, snap);
+    bindTech20TabEvents(body);
   } else if (activeTab === 'architect') {
     body.innerHTML = renderArchitectTab(snap);
-    bindArchitectTabEvents(body, snap);
+    bindArchitectTabEvents(body);
   }
 }
 

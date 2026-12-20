@@ -701,7 +701,7 @@ export const QUANTUM_ARCHITECTURE_PRESETS = Object.freeze([
 function computeQuantumChecksum(state) {
   const payload = JSON.stringify({
     v: 1,
-    activeTechIds: [...(state.activeTechIds || [])].sort(),
+    activeTechIds: [...(state.activeTechIds || [])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     tempMk: state.tempMk,
     activePresetId: state.activePresetId,
     numQubits: state.numQubits,

@@ -126,11 +126,31 @@ function sanitizeJsonForHtmlScript(obj) {
   return JSON.stringify(obj, null, 2).replace(/<\/script/gi, '<\\/script');
 }
 
+function escapeCapsuleHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resolveSafeHttpOrigin(rawOrigin) {
+  const candidate = rawOrigin || (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://ekotone.local');
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin;
+    }
+  } catch {}
+  return 'https://ekotone.local';
+}
+
 /**
  * Generuje kompletny, zweryfikowany pakiet "Ekotone Byt — Windows 11 Zero-Install".
  */
 export async function generateWin11ZeroInstallBundle({ originUrl = '' } = {}) {
-  const resolvedOrigin = originUrl || (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://ekotone.local');
+  const resolvedOrigin = resolveSafeHttpOrigin(originUrl);
   const evoSnap = voiceEngine.getEvolutionJournalSnapshot();
   const chainSnap = sovereignSignatureChain.getSnapshot();
   const headSig = chainSnap.headBlock?.shortSignature || '0xgenesis';
@@ -212,16 +232,16 @@ ${htmlWatermark.verticalBlockText}
 <body>
   <main class="capsule">
     <h1>EKOTONE BYT — KAPSUŁA ZERO-INSTALL (WINDOWS 11)</h1>
-    <div class="meta">Tryb: Autonomiczny Byt bez instalacji w systemie · Twórca: znakhumbledrummer (HumbleDrummer) · Kontakt: znakhumbledrummer@gmail.com · Epoka #${capsulePayload.epoch}</div>
+    <div class="meta">Tryb: Autonomiczny Byt bez instalacji w systemie · Twórca: znakhumbledrummer (HumbleDrummer) · Kontakt: znakhumbledrummer@gmail.com · Epoka #${escapeCapsuleHtml(capsulePayload.epoch)}</div>
     <div class="grid">
-      <div class="stat"><div class="stat-k">Ranga Fonetyczna</div><div class="stat-v">${capsulePayload.rank}</div></div>
-      <div class="stat"><div class="stat-k">Punkty Fonetyczne</div><div class="stat-v">${capsulePayload.phoneticPoints} PF</div></div>
+      <div class="stat"><div class="stat-k">Ranga Fonetyczna</div><div class="stat-v">${escapeCapsuleHtml(capsulePayload.rank)}</div></div>
+      <div class="stat"><div class="stat-k">Punkty Fonetyczne</div><div class="stat-v">${escapeCapsuleHtml(capsulePayload.phoneticPoints)} PF</div></div>
       <div class="stat"><div class="stat-k">Poznane Pojęcia</div><div class="stat-v">${capsulePayload.knownConcepts.length}</div></div>
-      <div class="stat"><div class="stat-k">Łańcuch Podpisów</div><div class="stat-v">${capsulePayload.chainBlocks} bloków</div></div>
+      <div class="stat"><div class="stat-k">Łańcuch Podpisów</div><div class="stat-v">${escapeCapsuleHtml(capsulePayload.chainBlocks)} bloków</div></div>
     </div>
     <div class="box">
       <strong>Ostatnio przyswojone pojęcia przez Ekotone:</strong>
-      <p style="margin:6px 0 0;color:#cbd5e1;font-size:13px;">${capsulePayload.knownConcepts.length ? capsulePayload.knownConcepts.join(' · ') : 'Brak zapisanych pojęć w tej migawce — porozmawiaj z Ekotone, aby rozbudować słownik.'}</p>
+      <p style="margin:6px 0 0;color:#cbd5e1;font-size:13px;">${capsulePayload.knownConcepts.length ? capsulePayload.knownConcepts.map((c) => escapeCapsuleHtml(c)).join(' · ') : 'Brak zapisanych pojęć w tej migawce — porozmawiaj z Ekotone, aby rozbudować słownik.'}</p>
     </div>
     <div class="box">
       <strong>Kryptograficzna Weryfikacja Pionu Kodu (ZWM2):</strong>
@@ -229,7 +249,7 @@ ${htmlWatermark.verticalBlockText}
       <pre id="wm-preview"></pre>
     </div>
     <div class="actions">
-      <a class="btn" href="${resolvedOrigin}" target="_blank" rel="noopener">Uruchom Pełny Wymiar 3D Online</a>
+      <a class="btn" href="${escapeCapsuleHtml(resolvedOrigin)}" target="_blank" rel="noopener noreferrer">Uruchom Pełny Wymiar 3D Online</a>
       <button type="button" class="sec" onclick="verifyLocalVerticalWatermark()">Zweryfikuj Znak Wodny w Pionie Kodu</button>
     </div>
   </main>

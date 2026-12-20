@@ -1,6 +1,25 @@
 // Wewnętrzna przeglądarka internetowa Ekotone (Ekotone Integrated Web Browser)
 // Zapewnia: Sandboxed Iframe, Backend CORS proxy reader, ekstrakcję wiedzy i koordynację z mózgiem AI
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getSafeHttpUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim());
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch {}
+  return '';
+}
+
 export class EkotoneBrowser {
   constructor({ onNavigate, onExtractKnowledge, onNotification }) {
     this.currentUrl = 'https://pl.wikipedia.org/wiki/Sztuczna_inteligencja';
@@ -122,13 +141,15 @@ export class EkotoneBrowser {
       const json = await res.json();
       if (json && json.success) {
         if (extractPane) {
+          const safeTitle = escapeHtml(this.currentData.title || this.currentUrl);
+          const safeExtraction = escapeHtml(json.extraction || '').replace(/\n/g, '<br/>');
           extractPane.innerHTML = `
             <div class="browser-extract-card">
               <div class="extract-meta">
                 <span class="extract-badge">EKOTONE AI INSIGHT</span>
-                <span class="extract-url">${this.currentData.title || this.currentUrl}</span>
+                <span class="extract-url">${safeTitle}</span>
               </div>
-              <div class="extract-body">${json.extraction.replace(/\n/g, '<br/>')}</div>
+              <div class="extract-body">${safeExtraction}</div>
             </div>
           `;
         }
@@ -139,7 +160,7 @@ export class EkotoneBrowser {
       }
     } catch (err) {
       if (extractPane) {
-        extractPane.innerHTML = `<div class="browser-error">Błąd analizy AI: ${err.message}</div>`;
+        extractPane.innerHTML = `<div class="browser-error">Błąd analizy AI: ${escapeHtml(err?.message || 'Nieznany błąd')}</div>`;
       }
     }
     return null;
@@ -159,7 +180,7 @@ export class EkotoneBrowser {
 
           <div class="browser-address-container">
             <span class="browser-lock-icon">🔒</span>
-            <input type="text" class="browser-url-input" id="browser-url-bar" value="${this.currentUrl}" placeholder="Wpisz adres www lub szukaj w sieci..." />
+            <input type="text" class="browser-url-input" id="browser-url-bar" value="${escapeHtml(this.currentUrl)}" placeholder="Wpisz adres www lub szukaj w sieci..." />
             <button class="browser-go-btn" id="btn-browser-go">Przejdź</button>
           </div>
 
@@ -256,7 +277,7 @@ export class EkotoneBrowser {
       viewport.innerHTML = `
         <div class="browser-loading-spinner">
           <div class="spinner-ring"></div>
-          <p>Ekotone pobiera zasoby z sieci (${this.currentUrl})...</p>
+          <p>Ekotone pobiera zasoby z sieci (${escapeHtml(this.currentUrl)})...</p>
         </div>
       `;
       return;
@@ -271,9 +292,9 @@ export class EkotoneBrowser {
       viewport.innerHTML = `
         <div class="browser-reader-container">
           <div class="reader-header">
-            <h2 class="reader-title">${this.currentData.title || 'Bez tytułu'}</h2>
+            <h2 class="reader-title">${escapeHtml(this.currentData.title || 'Bez tytułu')}</h2>
             <div class="reader-meta">
-              <span>Źródło: ${this.currentData.url}</span>
+              <span>Źródło: ${escapeHtml(this.currentData.url)}</span>
               <span>·</span>
               <span>Długość: ${this.currentData.textContent ? this.currentData.textContent.length : 0} znaków</span>
             </div>
@@ -294,10 +315,11 @@ export class EkotoneBrowser {
         });
       }
     } else if (this.currentViewMode === 'iframe') {
+      const safeIframeUrl = getSafeHttpUrl(this.currentUrl) || 'about:blank';
       viewport.innerHTML = `
         <div class="browser-iframe-container">
           <iframe
-            src="${this.currentUrl}"
+            src="${escapeHtml(safeIframeUrl)}"
             sandbox="allow-scripts allow-same-origin allow-forms"
             class="browser-sandboxed-frame"
             title="Ekotone Browser Sandbox">
@@ -316,7 +338,7 @@ export class EkotoneBrowser {
           <div class="browser-extract-card">
             <div class="extract-meta">
               <span class="extract-badge">EKOTONE WIEDZA</span>
-              <span class="extract-url">${this.currentData.title || this.currentUrl}</span>
+              <span class="extract-url">${escapeHtml(this.currentData.title || this.currentUrl)}</span>
             </div>
             <div class="extract-body">
               Kliknij poniżej lub zapytaj Ekotone, aby wyodrębnił kluczowe fakty z tej strony.
@@ -339,8 +361,8 @@ export class EkotoneBrowser {
     if (!rawText) return '<p>Brak tekstu na stronie.</p>';
     const paragraphs = rawText.split(/\n\s*\n|\.\s{2,}/).filter(p => p.trim().length > 30);
     if (paragraphs.length === 0) {
-      return `<p>${rawText.slice(0, 3000)}</p>`;
+      return `<p>${escapeHtml(rawText.slice(0, 3000))}</p>`;
     }
-    return paragraphs.slice(0, 25).map(p => `<p>${p.trim()}.</p>`).join('');
+    return paragraphs.slice(0, 25).map(p => `<p>${escapeHtml(p.trim())}.</p>`).join('');
   }
 }

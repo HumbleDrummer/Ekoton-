@@ -82,12 +82,11 @@ export class IntegrityCard {
     const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
     let rawSecret = typeof localStorage !== 'undefined' ? localStorage.getItem(SECRET_KEY_STORAGE) : null;
     if (!rawSecret) {
-      const randBytes = new Uint8Array(32);
-      if (cryptoApi && cryptoApi.getRandomValues) {
-        cryptoApi.getRandomValues(randBytes);
-      } else {
-        for (let i = 0; i < 32; i++) randBytes[i] = Math.floor(Math.random() * 256);
+      if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+        throw new Error('Web Crypto CSPRNG (crypto.getRandomValues) is required to initialize integrity shard key.');
       }
+      const randBytes = new Uint8Array(32);
+      cryptoApi.getRandomValues(randBytes);
       rawSecret = Array.from(randBytes, b => b.toString(16).padStart(2, '0')).join('');
       if (typeof localStorage !== 'undefined') {
         try {
