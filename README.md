@@ -129,3 +129,9 @@ Niniejsze oprogramowanie oraz marka Ekotone 3D objęte są **Własnościową Lic
 - **Polityka Bezpieczeństwa**: [`SECURITY.md`](./SECURITY.md)
 - **Zakup Licencji i Kontakt Komercyjny**: **znakhumbledrummer@gmail.com** (temat: `[ZAKUP LICENCJI] Ekotone 3D`)
 
+### 💰 Oficjalne Cenniki i Progi Licencyjne (Commercial Pricing Tiers)
+1. **Licencja Indywidualna / Hobby (Single Developer / Non-Corporate):** **€499 / jednorazowo** — Prawo do użytku nieograniczonego w projektach prywatnych i osobistych (bez praw redystrybucji kodu źródłowego).
+2. **Licencja Komercyjna Standard (Corporate / Startup / SaaS / Game Integration):** **€1,990 / projekt** — Pełne wdrożenie komercyjne, osadzenie w produktach komercyjnych, aplikacjach lub grach z zachowaniem praw własności autora.
+3. **Licencja Enterprise / Wyłączna (Exclusive Transfer & Full Source IP Rights):** **Wycena indywidualna (€5,000+ / kontakt mailowy)** — Przeniesienie autorskich praw majątkowych, dostosowanie shaderów GPGPU na wyłączność lub dedykowany rozwój silnika kwantowego.
+
+
