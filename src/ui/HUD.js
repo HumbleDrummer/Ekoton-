@@ -1896,7 +1896,7 @@ export class HolographicLoopHUD {
       this.aiPcEndpointEl.addEventListener('change', () => {
         const prov = localModelBridge.provider === 'lmstudio' ? 'lmstudio' : 'ollama';
         if (!localModelBridge.setEndpoint(prov, this.aiPcEndpointEl.value) && this.onNotification) {
-          this.onNotification('Adres musi być lokalnym endpointem Ollama (port 11434) lub LM Studio (port 1234).');
+          this.onNotification('Adres musi być lokalnym endpointem Ollama (port 11434) lub LM Studio (port 1234). / Use a local Ollama endpoint (port 11434) or LM Studio endpoint (port 1234).');
         }
       });
     }
@@ -1925,7 +1925,7 @@ export class HolographicLoopHUD {
           !localModelBridge.setEndpoint(prov, this.aiPcEndpointEl.value)
         ) {
           if (this.onNotification) {
-            this.onNotification('Adres musi być lokalnym endpointem Ollama (port 11434) lub LM Studio (port 1234).');
+            this.onNotification('Adres musi być lokalnym endpointem Ollama (port 11434) lub LM Studio (port 1234). / Use a local Ollama endpoint (port 11434) or LM Studio endpoint (port 1234).');
           }
           return;
         }
