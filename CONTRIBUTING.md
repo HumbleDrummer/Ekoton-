@@ -1,27 +1,21 @@
-# Contributing to Ekotone 3D (`PL` / `EN`)
+# Contributing & Submissions (`PL` / `EN`)
 
-Dziękujemy za zainteresowanie projektem **Ekotone 3D**! Projekt jest rozwijany dwujęzycznie (**Polski** i **English**) pod licencją **Apache License 2.0** z pełnym poszanowaniem ochrony marki (`./TRADEMARKS.md`) oraz bezpieczeństwa wersji publicznej (`./SECURITY.md`).
+Projekt **Ekotone 3D** jest udostępniany na warunkach **Własnościowej Licencji Komercyjnej (All Rights Reserved)** (`./LICENSE`) z pełną ochroną marki (`./TRADEMARKS.md`) oraz bezpieczeństwa wersji publicznej (`./SECURITY.md`).
 
-## Szybka konfiguracja lokalna / Local Setup
+Kopiowanie, rozpowszechnianie, forkowanie i rozbudowywanie kodu źródłowego poza zakresem publicznego dema jest zabronione bez pisemnej zgody autora lub zakupionej licencji komercyjnej.
 
-```bash
-npm install
-cp .env.example .env
-npm run dev
-```
+## Zgłaszanie uwag i wkładu / Feedback & Submissions
 
-## Zasady prawne i DCO / Licensing & Developer Certificate of Origin
-
-1. **Apache 2.0 (Inbound = Outbound)**: Wysyłając wkład (Pull Request, poprawkę, kod lub dokumentację), potwierdzasz, że podlega on warunkom **Apache License 2.0** (Sekcja 5 — *Submission of Contributions*).
-2. **Brak przeniesienia praw do znaku / Trademark Policy**: Praca nad projektem nie nadaje praw do używania nazw i oznaczeń **Ekotone**, **Ekotone 3D** ani **Puffik** poza zakresem dozwolonym w [`TRADEMARKS.md`](./TRADEMARKS.md).
-3. **Podpis DCO w commitach / DCO Sign-Off**: Zalecamy dodawanie podpisu potwierdzającego autorstwo zmian:
-   ```text
-   Signed-off-by: Twoje Imie <twoj-email@domena>
+1. **Uwagi i zgłoszenia błędów**: Wskazówki dotyczące działania publicznego dema można przesyłać prywatnie lub w ramach uzgodnionej współpracy z autorem (**znakhumbledrummer (HumbleDrummer)** — `znakhumbledrummer@gmail.com`).
+2. **Brak przeniesienia praw do kodu i marki**: Zgłoszenie pomysłu, poprawki lub uwagi nie nadaje żadnych praw do kopiowania, redystrybucji ani wykorzystywania oznaczeń **Ekotone**, **Ekotone 3D**, **Ekon** lub **Puffik** (`./TRADEMARKS.md`).
+3. **Warunki dla autoryzowanych współpracowników**: Wszelkie zmiany przekazywane przez osoby upoważnione na piśmie wymagają zachowania pełnej ochrony sekretów oraz przejścia lokalnej weryfikacji:
+   ```bash
+   npm install
+   cp .env.example .env
+   npm run lint
+   npm test
+   PUBLIC_RELEASE_MODE=true npm run build
    ```
-
-## Zasady przed wysłaniem Pull Requesta / PR Guidelines
-
-1. **Testy i kompilacja / Checks**: Przed zgłoszeniem zmian uruchom `npm run lint`, `npm test` oraz `npm run build`.
-2. **Dwujęzyczność / Bilingual UI**: Wszystkie nowe etykiety interfejsu dodawaj jednocześnie dla wersji `pl` i `en` w słowniku tłumaczeń (`src/config/i18n.js`).
-3. **Bezpieczeństwo / Security Hygiene**: Nigdy nie umieszczaj kluczy API (`GEMINI_API_KEY`, `ADMIN_UNLOCK_SECRET`) w kodzie przeglądarkowym ani nie modyfikuj `.gitignore` w sposób osłabiający ochronę plików `.env` i `*.local.md`. Luki zgłaszaj wyłącznie prywatnie zgodnie z [`SECURITY.md`](./SECURITY.md) (**znakhumbledrummer (HumbleDrummer)** — `znakhumbledrummer@gmail.com`).
-4. **Dostępność i Mobile / A11y & Mobile**: Zachowaj cele dotykowe ≥ 44px w widoku mobilnym oraz obsługę klawiatury bez pułapek fokusu.
+4. **Dwujęzyczność / Bilingual UI**: Wszystkie nowe etykiety interfejsu dodawaj jednocześnie dla wersji `pl` i `en` w słowniku tłumaczeń (`src/config/i18n.js`).
+5. **Bezpieczeństwo / Security Hygiene**: Nigdy nie umieszczaj kluczy API (`GEMINI_API_KEY`, `ADMIN_UNLOCK_SECRET`) w kodzie przeglądarkowym ani nie modyfikuj `.gitignore` w sposób osłabiający ochronę plików `.env` i `*.local.md`. Luki bezpieczeństwa zgłaszaj wyłącznie prywatnie zgodnie z [`SECURITY.md`](./SECURITY.md).
+6. **Dostępność i Mobile / A11y & Mobile**: Zachowaj cele dotykowe ≥ 44px w widoku mobilnym oraz obsługę klawiatury bez pułapek fokusu.

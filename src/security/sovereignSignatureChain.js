@@ -243,6 +243,7 @@ class SovereignSignatureChain {
     const seq = prevBlock ? prevBlock.seq + 1 : 0;
     const prevHash = prevBlock ? prevBlock.blockHash : GENESIS_HASH;
     const timestamp = Date.now();
+    /** @type {Record<string, any>} */
     const cleanDetails = typeof details === 'object' && details !== null ? details : { value: String(details) };
 
     const payloadJson = JSON.stringify({

@@ -802,7 +802,6 @@ Zwracaj się zawsze po polsku do „${aiPrefs.userName || 'Twórco'}”. ${verbo
     // 1. Zwiększ witalność i empatię
     const empathyGain = Math.min(15, pettings * 1.5 + saltos * 2.5 + boops * 0.8 + 2.0);
     vitalityEngine.boostEmpathy(empathyGain);
-    vitalityEngine.applyAffection();
 
     // 2. Odblokuj kamienie milowe
     await ekotoneMemoryDB.unlockMilestone('OFFLINE_HARMONY');

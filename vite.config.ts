@@ -2,187 +2,30 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { createRequire } from 'module';
-import dns from 'dns/promises';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const require = createRequire(import.meta.url);
 const releaseAuth = require('./releaseAuthCore.cjs');
-
-const MAX_VITE_JSON_BYTES = 256 * 1024;
-const VITE_AUTH_WINDOW_MS = 5 * 60 * 1000;
-const VITE_AUTH_MAX_ATTEMPTS = 8;
-const viteAuthAttemptsByIp = new Map<string, { count: number; resetAt: number }>();
-
-function getViteClientIp(req: any): string {
-  const fwd = req.headers?.['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) {
-    return fwd.split(',')[0].trim();
-  }
-  return req.socket?.remoteAddress || 'unknown';
-}
-
-function checkViteAuthRateLimit(req: any): { allowed: boolean; retryAfterSec: number } {
-  const ip = getViteClientIp(req);
-  const now = Date.now();
-  const entry = viteAuthAttemptsByIp.get(ip);
-  if (!entry || now > entry.resetAt) {
-    viteAuthAttemptsByIp.set(ip, { count: 1, resetAt: now + VITE_AUTH_WINDOW_MS });
-    return { allowed: true, retryAfterSec: 0 };
-  }
-  if (entry.count >= VITE_AUTH_MAX_ATTEMPTS) {
-    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
-  }
-  entry.count += 1;
-  return { allowed: true, retryAfterSec: 0 };
-}
-
-function isBlockedPrivateHost(rawHost: string): boolean {
-  let h = String(rawHost || '').toLowerCase().trim().replace(/^\[|\]$/g, '');
-  if (!h) return true;
-  if (h.startsWith('::ffff:')) {
-    const mapped = h.slice(7);
-    if (mapped.includes('.')) {
-      h = mapped;
-    } else {
-      return true;
-    }
-  }
-  if (
-    h === 'localhost' ||
-    h === 'ip6-localhost' ||
-    h === 'metadata.google.internal' ||
-    h.endsWith('.internal') ||
-    h.endsWith('.local') ||
-    h === '::1' ||
-    h === '::' ||
-    h.startsWith('fc') ||
-    h.startsWith('fd') ||
-    h.startsWith('fe80:')
-  ) {
-    return true;
-  }
-  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (m) {
-    const [a, b, c, d] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
-    if (a > 255 || b > 255 || c > 255 || d > 255) return true;
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a >= 224) return true;
-  }
-  return false;
-}
-
-const ALLOWED_VITE_PROXY_PORTS = new Set(['', '80', '443']);
-
-async function isBlockedResolvedHost(hostname: string): Promise<boolean> {
-  if (isBlockedPrivateHost(hostname)) return true;
-  try {
-    const records = await dns.lookup(hostname, { all: true });
-    if (!Array.isArray(records) || records.length === 0) return true;
-    return records.some((rec) => isBlockedPrivateHost(rec.address));
-  } catch {
-    return true;
-  }
-}
-
-function stripBlockedHtmlBlocks(html: string): string {
-  const input = String(html || '');
-  const lower = input.toLowerCase();
-  const blockedTags = ['script', 'style', 'noscript', 'svg'];
-  let out = '';
-  let i = 0;
-
-  while (i < input.length) {
-    const lt = input.indexOf('<', i);
-    if (lt === -1) {
-      out += input.slice(i);
-      break;
-    }
-    out += input.slice(i, lt);
-
-    let matchedTag: string | null = null;
-    for (const tag of blockedTags) {
-      if (lower.startsWith(`<${tag}`, lt)) {
-        const nextCh = lower[lt + 1 + tag.length];
-        if (!nextCh || nextCh === '>' || /\s/.test(nextCh)) {
-          matchedTag = tag;
-          break;
-        }
-      }
-    }
-
-    if (matchedTag) {
-      const closeIdx = lower.indexOf(`</${matchedTag}`, lt + 1);
-      if (closeIdx === -1) break;
-      const closeEnd = lower.indexOf('>', closeIdx);
-      if (closeEnd === -1) break;
-      out += ' ';
-      i = closeEnd + 1;
-    } else {
-      const gt = input.indexOf('>', lt + 1);
-      if (gt === -1) break;
-      out += ' ';
-      i = gt + 1;
-    }
-  }
-
-  return out;
-}
-
-function extractHtmlTitleLinear(rawHtml: string, fallbackTitle: string): string {
-  const lower = rawHtml.toLowerCase();
-  const start = lower.indexOf('<title');
-  if (start === -1) return fallbackTitle;
-  const openEnd = rawHtml.indexOf('>', start);
-  if (openEnd === -1) return fallbackTitle;
-  const closeStart = lower.indexOf('</title>', openEnd + 1);
-  if (closeStart === -1) return fallbackTitle;
-  const candidate = rawHtml.slice(openEnd + 1, closeStart).replace(/\s+/g, ' ').trim();
-  return candidate || fallbackTitle;
-}
-
-function sendViteJson(res: any, statusCode: number, payload: any) {
-  res.statusCode = statusCode;
-  res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify(payload));
-}
-
-function readViteJsonBody(req: any, maxBytes = MAX_VITE_JSON_BYTES): Promise<any> {
-  return new Promise((resolveBody) => {
-    let size = 0;
-    let overflow = false;
-    const chunks: Buffer[] = [];
-    req.on('data', (chunk: any) => {
-      if (overflow) return;
-      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      size += buf.length;
-      if (size > maxBytes) {
-        overflow = true;
-        chunks.length = 0;
-        resolveBody({ __tooLarge: true });
-        return;
-      }
-      chunks.push(buf);
-    });
-    req.on('end', () => {
-      if (overflow) return;
-      try {
-        resolveBody(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
-      } catch {
-        resolveBody({});
-      }
-    });
-    req.on('error', () => resolveBody({}));
-  });
-}
+const {
+  ALLOWED_PROXY_PORTS: ALLOWED_VITE_PROXY_PORTS,
+  applySecurityHeaders,
+  checkAuthRateLimit: checkViteAuthRateLimit,
+  isBlockedResolvedHost,
+  stripBlockedHtmlBlocks,
+  extractHtmlTitleLinear,
+  readJsonBody: readViteJsonBody,
+  sendJson: sendViteJson
+} = require('./securityMiddlewareCore.cjs');
 
 function geminiDevApiPlugin() {
   return {
     name: 'gemini-dev-api',
     configureServer(server: any) {
+      server.middlewares.use((_req: any, res: any, next: any) => {
+        applySecurityHeaders(res);
+        next();
+      });
+
       server.middlewares.use('/api/release/status', (req: any, res: any) => {
         sendViteJson(res, 200, { success: true, ...releaseAuth.getReleaseStatus(req) });
       });
@@ -544,8 +387,8 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
             'Accept': 'application/json'
           };
 
-          let encyclopedia = null;
-          let dictionary = null;
+          let encyclopedia: Record<string, any> | null = null;
+          let dictionary: Record<string, any> | null = null;
 
           const tryWikiSummary = async (title: string) => {
             const url = `https://pl.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
@@ -592,7 +435,7 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
                   if (block.partOfSpeech && pos === 'hasło') pos = block.partOfSpeech;
                   const defs = Array.isArray(block.definitions) ? block.definitions : [];
                   for (const def of defs.slice(0, 3)) {
-                    const txt = String(def.definition || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                    const txt = stripBlockedHtmlBlocks(def.definition || '').replace(/\s+/g, ' ').trim();
                     if (txt) cleanDefs.push(txt);
                   }
                 }

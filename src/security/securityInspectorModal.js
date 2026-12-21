@@ -140,8 +140,8 @@ async function renderSecurityInspectorContent() {
         <span class="sec-kpi-sub">${esc(snap.algorithm)}</span>
       </div>
       <div class="sec-kpi-card">
-        <span class="sec-kpi-k">DRUGI PODPIS + LICENCJA APACHE 2.0</span>
-        <strong class="sec-kpi-v">${esc(snap.headCoSignature || 'P-384 + APACHE-2.0')}</strong>
+        <span class="sec-kpi-k">DRUGI PODPIS + LICENCJA KOMERCYJNA</span>
+        <strong class="sec-kpi-v">${esc(snap.headCoSignature || 'P-384 + PROPRIETARY')}</strong>
         <span class="sec-kpi-sub">NOTICE SHA-256: ${esc((snap.mitLicenseSha256 || '').slice(0, 14))}…</span>
       </div>
       <div class="sec-kpi-card">

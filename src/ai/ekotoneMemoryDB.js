@@ -1,6 +1,8 @@
 // Lokalny system zarzadzania stanem IndexedDB (Ekotone Memory & Milestones Vault)
 // Przechowuje historie konwersacji, kamienie milowe rozwoju oraz cechy osobowosci bytu.
 
+import { generateSafeId } from '../utils/safeId.js';
+
 const DB_NAME = 'ekotone_memory_vault_v1';
 const DB_VERSION = 4;
 
@@ -82,7 +84,7 @@ export const INITIAL_MILESTONES = [
 class EkotoneMemoryDB {
   constructor() {
     this.db = null;
-    this.sessionId = `ses_${globalThis.crypto.randomUUID()}`;
+    this.sessionId = generateSafeId('ses', 6);
     this.initPromise = this.init();
     this.listeners = new Set();
   }

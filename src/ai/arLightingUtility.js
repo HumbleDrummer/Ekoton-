@@ -347,6 +347,13 @@ export class ARLightingUtility {
   }
 
   /**
+   * Returns current smoothed AR lighting telemetry metrics.
+   */
+  getMetrics() {
+    return { ...this.lightState };
+  }
+
+  /**
    * Verified Creator Enclave Privilege Check for Diagnostic Dumps
    */
   getDiagnosticReport() {

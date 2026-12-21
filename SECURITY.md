@@ -13,7 +13,7 @@ The security of the **Ekotone 3D** source code, users, and runtime infrastructur
 | Version / Release | Support Status |
 | --- | --- |
 | Public Demo (`main`, `PUBLIC_RELEASE_MODE=true`) | Actively supported |
-| Older branches / unofficial forks | Unsupported |
+| Older branches / unofficial copies | Unsupported |
 
 ### 2. Reporting a Vulnerability
 
@@ -34,10 +34,10 @@ We aim to acknowledge reports within **72 hours** and notify you once a verified
 
 - **Public Demo Isolation:** Public builds lock and hide private panels, owner tools, AI endpoints, and the web fetch proxy.
 - **Server-Only Secrets:** Sensitive environment variables (`GEMINI_API_KEY`, `ADMIN_UNLOCK_SECRET`, `SESSION_SIGNING_SECRET`) never enter client bundles.
-- **HTTP & Dev Server Parity:** Both the production server (`server.js`) and Vite development middleware (`vite.config.ts`) enforce JSON payload size limits (`413`), per-IP authentication rate limiting (`429`), constant-time secret verification, and security headers (`CSP`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`).
+- **Shared HTTP & Dev Server Protection:** Both the production server (`server.js`) and Vite development middleware (`vite.config.ts`) import the shared `securityMiddlewareCore.cjs` module to enforce JSON payload size limits (`413`), per-IP authentication rate limiting (`429`), constant-time secret verification, `Cache-Control: no-store` on API responses, and security headers (`CSP`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`).
 - **Network / SSRF Protection:** Outbound fetch proxy is disabled in public demo mode; strict validation blocks non-HTTP(S) schemes, automatic redirects, localhost, cloud metadata endpoints, and private IPv4/IPv6 ranges.
 - **Repository Hygiene:** CI validates that `.env`, private owner guides, legacy demo addresses, and stale license tokens cannot be committed, and checks the presence of `LICENSE`, `NOTICE`, `TRADEMARKS.md`, `SECURITY.md`, `CONTRIBUTING.md`, `.github/CODEOWNERS`, and `.github/dependabot.yml`.
-- **Brand & Integrity Protection:** **Apache-2.0** source license (Sections 1–9 preserved verbatim in `LICENSE`) paired with Section 6 trademark reservations (`TRADEMARKS.md`, `NOTICE`) and in-app SHA-256 attestation over the `NOTICE` profile text.
+- **Proprietary License & Integrity Protection:** **Proprietary Commercial Source & Distribution License — All Rights Reserved** (`LICENSE`) with strict prohibition of copying, redistribution, modification, and reverse engineering without a purchased commercial license (`NOTICE`, `TRADEMARKS.md`), paired with in-app SHA-256 attestation over the `NOTICE` profile text.
 
 ---
 
@@ -50,7 +50,7 @@ Bezpieczeństwo kodu źródłowego, użytkowników oraz infrastruktury **Ekotone
 | Wersja / Wydanie | Status wsparcia |
 | --- | --- |
 | Publiczne Demo (`main`, `PUBLIC_RELEASE_MODE=true`) | Wspierane aktywnie |
-| Starsze gałęzie / nieoficjalne forki | Niewspierane |
+| Starsze gałęzie / nieoficjalne kopie | Niewspierane |
 
 ### 2. Zgłaszanie podatności
 
@@ -71,7 +71,7 @@ Docelowy czas odpowiedzi wstępnej: **do 72 godzin**. Po weryfikacji i wydaniu p
 
 - **Izolacja trybu publicznego:** Publiczny build blokuje i ukrywa prywatne panele, narzędzia właściciela, endpointy AI oraz proxy sieciowe przeglądarki.
 - **Klucze wyłącznie na serwerze:** Wrażliwe zmienne środowiskowe (`GEMINI_API_KEY`, `ADMIN_UNLOCK_SECRET`, `SESSION_SIGNING_SECRET`) nigdy nie trafiają do kodu przeglądarki.
-- **Spójność ochrony HTTP (produkcja + serwer dev):** Zarówno serwer produkcyjny (`server.js`), jak i middleware deweloperskie (`vite.config.ts`) egzekwują limity rozmiaru JSON (`413`), limit prób autoryzacji na adres IP (`429`), porównywanie sekretów w stałym czasie oraz nagłówki bezpieczeństwa (`CSP`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`).
+- **Wspólna ochrona HTTP (produkcja + serwer dev):** Zarówno serwer produkcyjny (`server.js`), jak i middleware deweloperskie (`vite.config.ts`) korzystają ze wspólnego modułu `securityMiddlewareCore.cjs`, egzekwując limity rozmiaru JSON (`413`), limit prób autoryzacji na adres IP (`429`), porównywanie sekretów w stałym czasie, `Cache-Control: no-store` dla API oraz nagłówki bezpieczeństwa (`CSP`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`).
 - **Ochrona sieci i SSRF:** Proxy pobierania stron jest wyłączone w trybie publicznego demo, a ścisła walidacja blokuje protokoły inne niż HTTP/HTTPS, automatyczne przekierowania, `localhost`, adresy metadanych chmurowych oraz sieci prywatne IPv4/IPv6.
 - **Higiena repozytorium:** Automatyczne sprawdzenia CI blokują wypychanie plików `.env`, plików prywatnych właściciela i nieaktualnych wzmianek oraz weryfikują obecność `LICENSE`, `NOTICE`, `TRADEMARKS.md`, `SECURITY.md`, `CONTRIBUTING.md`, `.github/CODEOWNERS` i `.github/dependabot.yml`.
-- **Ochrona marki i integralności:** Licencja **Apache 2.0** (Sekcje 1–9 w oryginalnym brzmieniu w `LICENSE`) z wyłączeniem praw do znaków towarowych (Sekcja 6, `TRADEMARKS.md`, `NOTICE`) oraz kontrolą skrótu SHA-256 profilu `NOTICE` w aplikacji.
+- **Ochrona licencji własnościowej i integralności:** **Własnościowa Licencja Komercyjna — Wszelkie prawa zastrzeżone (All Rights Reserved)** (`LICENSE`) z bezwzględnym zakazem kopiowania, rozpowszechniania, modyfikowania i inżynierii wstecznej bez zakupionej licencji komercyjnej (`NOTICE`, `TRADEMARKS.md`) oraz kontrolą skrótu SHA-256 profilu `NOTICE` w aplikacji.

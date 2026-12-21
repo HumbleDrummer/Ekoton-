@@ -1,5 +1,6 @@
 // Modulowy silnik zarzadzania magazynami (Multi-Warehouse Engine)
 import { PRODUCTS } from './products.js';
+import { generateSafeId } from '../utils/safeId.js';
 
 export const WAREHOUSES = {
   'WH-CENTRAL': {
@@ -124,7 +125,7 @@ class WarehouseEngine {
       return { success: false, reason: 'Brak wystarczającej ilości sztuk w wybranym magazynie' };
     }
 
-    const reservationId = `res_${globalThis.crypto.randomUUID()}`;
+    const reservationId = generateSafeId('res', 6);
     const expiresAt = Date.now() + 15 * 60 * 1000;
 
     this.inventory[sku][warehouseId] -= qty;

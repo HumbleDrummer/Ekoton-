@@ -33,7 +33,6 @@ Edition Scope      : Ekotone 3D Public Demo & Commercial Release
 Integrity Note     : SHA-256 attests this proprietary profile text; ./LICENSE details full purchase terms.
 `;
 
-export const APACHE_NOTICE_TEXT = PROPRIETARY_NOTICE_TEXT;
 export const LICENSE_TEXT = PROPRIETARY_NOTICE_TEXT;
 
 // Kompatybilne aliasy używane przez silnik podpisów i pakowania

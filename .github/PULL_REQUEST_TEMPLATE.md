@@ -13,4 +13,4 @@
 - [ ] `PUBLIC_RELEASE_MODE=true npm run build` buduje się czysto
 - [ ] Brak prywatnych kluczy API, `.env` i `OWNER_GUIDE.local.md` w zmianach
 - [ ] Etykiety UI zaktualizowane dwujęzycznie (`PL` / `EN`)
-- [ ] Wkład jest zgodny z **Apache-2.0** (Sekcja 5) oraz polityką znaków towarowych [`TRADEMARKS.md`](./TRADEMARKS.md) — zalecany podpis DCO (`Signed-off-by:`)
+- [ ] Zmiana jest zgodna z **Własnościową Licencją Komercyjną (All Rights Reserved)** [`LICENSE`](./LICENSE) oraz polityką znaków towarowych [`TRADEMARKS.md`](./TRADEMARKS.md) — zalecany podpis DCO (`Signed-off-by:`)

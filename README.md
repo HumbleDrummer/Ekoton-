@@ -6,7 +6,7 @@
 
 *Interaktywna symulacja futra 3D w WebGL2 połączona z działającą na żywo superpozycją i splątaniem kwantowym Bella — poznaj Ekotone i Puffika.*
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-06B6D4.svg)](./LICENSE)
+[![License: Proprietary Commercial](https://img.shields.io/badge/License-Proprietary%20%7C%20All%20Rights%20Reserved-EF4444.svg)](./LICENSE)
 [![Trademarks Protected](https://img.shields.io/badge/Trademarks-Protected-F59E0B.svg)](./TRADEMARKS.md)
 [![WebGL2 · GLSL](https://img.shields.io/badge/Graphics-WebGL2%20%7C%20GLSL%20%7C%20Three.js-0EA5E9.svg)](#why-it-stands-out)
 [![Public Demo](https://img.shields.io/badge/Demo-Hardened%20Public%20Build-10B981.svg)](./SECURITY.md)
@@ -28,9 +28,9 @@ Most WebGL demos show a static sphere. **Ekotone 3D** puts a living, expressive 
 - **Volumetric Multi-Layer Fur (WebGL2 + GLSL)** — dense shell-and-strand fur with wind impulses, camera-angle sheen, and expressive animated eyes.
 - **Live Quantum Fur Optics** — dual eigenstate colors (`|0⟩` Cyan / `|1⟩` Amber), traveling phase interference fringes, Rabi harmonic flutter, correlated Bell `|Φ+⟩` measurement flashes, and thermal decoherence drift.
 - **Interactive Companion Play** — orbit freely in 3D, trigger `360°` flips, wind gusts, cozy sleep lighting, toggle `1 / 2` creatures (**Ekotone** + **Puffik**), and snap instant **PNG postcards** — or tap `H` for distraction-free Cinema Mode.
-- **Production-Grade Hardening & Brand Protection** — strict public demo isolation, CSP/security headers, rate limiting, CI hygiene gates, and an **Apache-2.0** license suite reserving all **Ekotone** & **Puffik** trademarks.
+- **Production-Grade Hardening & Brand Protection** — strict public demo isolation, CSP/security headers, rate limiting, CI hygiene gates, and a **Proprietary Commercial (All Rights Reserved)** license protecting all **Ekotone 3D** & **Ekon** source code, shaders, and trademarks.
 
-> **Po polsku:** *Ekotone 3D to żywe demo WebGL2 łączące wolumetryczne futro Marschnera, wyraziste emocje dwójki bohaterów (**Ekotone** i **Puffik**) oraz działającą na żywo wizualizację kwantowej superpozycji i splątania Bella w shaderach GLSL — w pełni bezpieczne wydanie publiczne pod licencją Apache 2.0 z ochroną marki.*
+> **Po polsku:** *Ekotone 3D to żywe demo WebGL2 łączące wolumetryczne futro Marschnera, wyraziste emocje bohatera **Ekon** oraz działającą na żywo wizualizację kwantowej superpozycji i splątania Bella w shaderach GLSL — wydanie publiczne objęte Własnościową Licencją Komercyjną (All Rights Reserved, zakaz kopiowania i modyfikacji; użytek komercyjny wyłącznie po zakupie licencji).*
 
 ---
 

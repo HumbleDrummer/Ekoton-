@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": false,
+    "noEmit": true
+  },
+  "include": [
+    "vite.config.ts",
+    "src/utils/**/*.js",
+    "src/config/**/*.js",
+    "src/quantum/quantumCoreEngine.js",
+    "src/quantum/quantum3DBridge.js",
+    "src/shop/warehouseEngine.js",
+    "src/shop/products.js",
+    "src/security/mitLicenseData.js",
+    "src/security/ownerEnclave.js",
+    "src/ai/arLightingUtility.js",
+    "src/ai/vitalityEngine.js"
+  ],
+  "exclude": ["node_modules", "dist", "vendor"]
+}
