@@ -104,7 +104,7 @@ async function run() {
   const port = 4200 + Math.floor(Math.random() * 400);
   const baseUrl = `http://127.0.0.1:${port}`;
 
-  const server = spawn('node', ['server.js'], {
+  const server = spawn(process.execPath, ['server.js'], {
     env: { ...process.env, PORT: String(port), PUBLIC_RELEASE_MODE: 'true' },
     stdio: ['ignore', 'pipe', 'pipe']
   });

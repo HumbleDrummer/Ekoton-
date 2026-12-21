@@ -24,7 +24,7 @@ async function runE2E() {
     throw new Error(`Playwright package not installed: ${err.message}`);
   }
 
-  const serverProc = spawn('node', ['server.js'], {
+  const serverProc = spawn(process.execPath, ['server.js'], {
     env: {
       ...process.env,
       PORT: String(TEST_PORT),

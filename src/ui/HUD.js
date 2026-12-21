@@ -1895,7 +1895,9 @@ export class HolographicLoopHUD {
     if (this.aiPcEndpointEl) {
       this.aiPcEndpointEl.addEventListener('change', () => {
         const prov = localModelBridge.provider === 'lmstudio' ? 'lmstudio' : 'ollama';
-        localModelBridge.setEndpoint(prov, this.aiPcEndpointEl.value);
+        if (!localModelBridge.setEndpoint(prov, this.aiPcEndpointEl.value) && this.onNotification) {
+          this.onNotification('Adres musi być lokalnym endpointem Ollama (port 11434) lub LM Studio (port 1234). / Use a local Ollama endpoint (port 11434) or LM Studio endpoint (port 1234).');
+        }
       });
     }
 
@@ -1918,7 +1920,15 @@ export class HolographicLoopHUD {
     if (this.aiBtnDetectPc) {
       this.aiBtnDetectPc.addEventListener('click', async () => {
         const prov = localModelBridge.provider === 'lmstudio' ? 'lmstudio' : 'ollama';
-        if (this.aiPcEndpointEl?.value) localModelBridge.setEndpoint(prov, this.aiPcEndpointEl.value);
+        if (
+          this.aiPcEndpointEl?.value &&
+          !localModelBridge.setEndpoint(prov, this.aiPcEndpointEl.value)
+        ) {
+          if (this.onNotification) {
+            this.onNotification('Adres musi być lokalnym endpointem Ollama (port 11434) lub LM Studio (port 1234). / Use a local Ollama endpoint (port 11434) or LM Studio endpoint (port 1234).');
+          }
+          return;
+        }
         const res = await localModelBridge.detectLocalServerModels(prov);
         if (this.onNotification) {
           this.onNotification(res.ok ? `Wykryto ${res.models.length} modeli lokalnych na PC!` : (res.error || 'Nie wykryto lokalnego serwera AI.'));

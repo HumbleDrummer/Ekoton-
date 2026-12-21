@@ -82,7 +82,7 @@ export const INITIAL_MILESTONES = [
 class EkotoneMemoryDB {
   constructor() {
     this.db = null;
-    this.sessionId = `ses_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    this.sessionId = `ses_${globalThis.crypto.randomUUID()}`;
     this.initPromise = this.init();
     this.listeners = new Set();
   }

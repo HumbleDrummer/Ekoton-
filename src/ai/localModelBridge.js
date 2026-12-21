@@ -5,6 +5,10 @@
 import { puffikSpeechEvolution } from './puffikSpeechEvolution.js';
 
 const STORAGE_KEY = 'ekotone_local_model_bridge_v1';
+const LOCAL_MODEL_ENDPOINTS = Object.freeze({
+  ollama: ['http://localhost:11434', 'http://127.0.0.1:11434', 'http://[::1]:11434'],
+  lmstudio: ['http://localhost:1234', 'http://127.0.0.1:1234', 'http://[::1]:1234']
+});
 
 export const WEBGPU_MODEL_CATALOG = Object.freeze([
   {
@@ -44,6 +48,25 @@ export const PC_LOCAL_MODEL_PRESETS = Object.freeze([
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
+}
+
+function getLocalModelEndpoint(provider, endpoint) {
+  try {
+    const url = new URL(endpoint);
+    if (
+      !LOCAL_MODEL_ENDPOINTS[provider]?.includes(url.origin) ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash ||
+      url.username ||
+      url.password
+    ) {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
 }
 
 export class LocalModelBridge {
@@ -96,8 +119,10 @@ export class LocalModelBridge {
       if (['webgpu', 'ollama', 'lmstudio'].includes(p.provider)) this.provider = p.provider;
       if (typeof p.webgpuModelId === 'string' && p.webgpuModelId) this.webgpuModelId = p.webgpuModelId;
       if (typeof p.pcModelId === 'string' && p.pcModelId) this.pcModelId = p.pcModelId;
-      if (typeof p.ollamaEndpoint === 'string' && p.ollamaEndpoint) this.ollamaEndpoint = p.ollamaEndpoint;
-      if (typeof p.lmstudioEndpoint === 'string' && p.lmstudioEndpoint) this.lmstudioEndpoint = p.lmstudioEndpoint;
+      const ollamaEndpoint = getLocalModelEndpoint('ollama', p.ollamaEndpoint);
+      const lmstudioEndpoint = getLocalModelEndpoint('lmstudio', p.lmstudioEndpoint);
+      if (ollamaEndpoint) this.ollamaEndpoint = ollamaEndpoint;
+      if (lmstudioEndpoint) this.lmstudioEndpoint = lmstudioEndpoint;
       if (typeof p.autoSyncHologram === 'boolean') this.autoSyncHologram = p.autoSyncHologram;
       if (typeof p.driveIdleConversations === 'boolean') this.driveIdleConversations = p.driveIdleConversations;
     } catch {}
@@ -158,12 +183,14 @@ export class LocalModelBridge {
   }
 
   setEndpoint(provider, url) {
-    const clean = String(url || '').trim().replace(/\/+$/, '');
-    if (!clean) return;
-    if (provider === 'ollama') this.ollamaEndpoint = clean;
-    else if (provider === 'lmstudio') this.lmstudioEndpoint = clean;
+    const endpoint = getLocalModelEndpoint(provider, String(url || '').trim());
+    if (!endpoint) return false;
+    if (provider === 'ollama') this.ollamaEndpoint = endpoint;
+    else if (provider === 'lmstudio') this.lmstudioEndpoint = endpoint;
+    else return false;
     this.savePrefs();
     this.notify();
+    return true;
   }
 
   setAutoSyncHologram(enabled) {
@@ -302,7 +329,15 @@ export class LocalModelBridge {
   async detectLocalServerModels(targetProvider = null) {
     const prov = targetProvider || (this.provider === 'lmstudio' ? 'lmstudio' : 'ollama');
     this.provider = prov;
-    const baseUrl = (prov === 'lmstudio' ? this.lmstudioEndpoint : this.ollamaEndpoint).replace(/\/+$/, '');
+    const baseUrl = getLocalModelEndpoint(prov, prov === 'lmstudio' ? this.lmstudioEndpoint : this.ollamaEndpoint);
+    if (!baseUrl) {
+      const error = 'Adres serwera musi wskazywać na lokalny endpoint Ollama lub LM Studio.';
+      this.lastError = error;
+      this.status = 'error';
+      this.statusText = error;
+      this.notify();
+      return { ok: false, error };
+    }
     this.status = 'loading';
     this.lastError = '';
     this.lastCorsHint = '';
@@ -436,7 +471,8 @@ export class LocalModelBridge {
         }
         this.lastModelUsed = this.getShortModelName(this.loadedWebgpuModelId || this.webgpuModelId);
       } else if (this.provider === 'ollama') {
-        const baseUrl = this.ollamaEndpoint.replace(/\/+$/, '');
+        const baseUrl = getLocalModelEndpoint('ollama', this.ollamaEndpoint);
+        if (!baseUrl) throw new Error('Adres Ollama musi wskazywać na lokalny endpoint.');
         const res = await fetch(`${baseUrl}/api/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -484,7 +520,8 @@ export class LocalModelBridge {
         }
         this.lastModelUsed = `Ollama · ${this.pcModelId}`;
       } else {
-        const baseUrl = this.lmstudioEndpoint.replace(/\/+$/, '');
+        const baseUrl = getLocalModelEndpoint('lmstudio', this.lmstudioEndpoint);
+        if (!baseUrl) throw new Error('Adres LM Studio musi wskazywać na lokalny endpoint.');
         const res = await fetch(`${baseUrl}/v1/chat/completions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

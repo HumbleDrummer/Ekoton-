@@ -4426,7 +4426,8 @@ class VoiceEngine {
           if (sessionId !== this.activeProsodySessionId) return;
           if (this.onMouthPhonemeCallback) {
             const energyAmp = 0.4 + this.neuroModel.weights.energy * 0.45;
-            const openness = clamp(0.28 + Math.random() * energyAmp, 0.25, 0.95);
+            const randomValue = globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000;
+            const openness = clamp(0.28 + randomValue * energyAmp, 0.25, 0.95);
             this.onMouthPhonemeCallback(openness);
           }
         };
