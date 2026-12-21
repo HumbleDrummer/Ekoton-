@@ -1227,10 +1227,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40google%2Fgenai@2.32.0",
+      "bom-ref": "pkg:npm/%40google%2Fgenai@3.12.0",
       "name": "@google/genai",
-      "version": "2.32.0",
-      "purl": "pkg:npm/%40google%2Fgenai@2.32.0",
+      "version": "3.12.0",
+      "purl": "pkg:npm/%40google%2Fgenai@3.12.0",
       "scope": "required",
       "licenses": [
         {

@@ -143,7 +143,7 @@ The following static assets exist under `public/` and have **not** been independ
 - `@babel/template@7.29.7` — `MIT` (optional)
 - `@babel/traverse@7.29.13` — `MIT` (optional)
 - `@babel/types@7.29.11` — `MIT` (optional)
-- `@google/genai@2.32.0` — `Apache-2.0` (required)
+- `@google/genai@3.12.0` — `Apache-2.0` (required)
 - `@img/colour@1.1.0` — `MIT` (optional)
 - `@img/sharp-libvips-linux-x64@1.3.4` — `LGPL-3.0-or-later` (optional)
 - `@img/sharp-linux-x64@0.35.5` — `Apache-2.0` (optional)
