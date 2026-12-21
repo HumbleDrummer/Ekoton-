@@ -196,10 +196,7 @@ class PublicReleasePolicy {
   loadState() {
     if (typeof localStorage === 'undefined') return;
     try {
-      const savedCount = Number(localStorage.getItem(CREATURES_COUNT_KEY));
-      if (savedCount === 1 || savedCount === 2) {
-        this.creaturesCount = savedCount;
-      }
+      this.creaturesCount = 1;
 
       const raw = localStorage.getItem(PUBLIC_LOCK_STORAGE_KEY);
       if (raw) {
@@ -293,20 +290,18 @@ class PublicReleasePolicy {
   }
 
   getCreaturesCount() {
-    return this.creaturesCount === 2 ? 2 : 1;
+    return 1;
   }
 
-  setCreaturesCount(count) {
-    const next = Number(count) === 2 ? 2 : 1;
-    if (this.creaturesCount === next) return next;
-    this.creaturesCount = next;
+  setCreaturesCount() {
+    this.creaturesCount = 1;
     this.saveState();
     this.notify('creaturesCount');
-    return next;
+    return 1;
   }
 
   toggleCreaturesCount() {
-    return this.setCreaturesCount(this.getCreaturesCount() === 2 ? 1 : 2);
+    return 1;
   }
 
   setGateUnlocked(gateKey, unlocked) {

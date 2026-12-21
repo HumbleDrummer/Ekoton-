@@ -1,39 +1,40 @@
-// Kanoniczny profil Licencji Apache 2.0 + NOTICE (ochrona znaku Ekotone & Puffik) + skrót SHA-256
+// Kanoniczny profil Własnościowej Licencji Komercyjnej (All Rights Reserved) + skrót SHA-256
 // Zachowuje kompatybilne aliasy eksportów (MIT_LICENSE_*, getMitLicenseSha256) dla istniejących modułów.
 
-export const LICENSE_SPDX = 'Apache-2.0';
+export const LICENSE_SPDX = 'SEE LICENSE IN LICENSE';
 export const LICENSE_OWNER = 'znakhumbledrummer (HumbleDrummer · Ekotone 3D Project <znakhumbledrummer@gmail.com>)';
 export const LICENSE_OWNER_EMAIL = 'znakhumbledrummer@gmail.com';
 export const LICENSE_YEAR = 2026;
-export const LICENSE_COSIGN_PROTOCOL = 'APACHE2-EKOTONE-TRADEMARK-V2';
+export const LICENSE_COSIGN_PROTOCOL = 'PROPRIETARY-EKOTONE-COMMERCIAL-V3';
 
-export const APACHE_NOTICE_TEXT = `Ekotone 3D — Interactive Quantum Fur Simulation & Companion
+export const PROPRIETARY_NOTICE_TEXT = `Ekotone 3D — Interactive Quantum Fur Simulation (Ekon Solo Edition)
 Copyright 2026 znakhumbledrummer (HumbleDrummer · Ekotone 3D Project)
 Creator / Author (Wykonawca): znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>
 
-Licensed under the Apache License, Version 2.0 (see ./LICENSE).
-This NOTICE file is distributed pursuant to Section 4(d) of the Apache License,
-Version 2.0, and MUST be preserved in all redistributions and Derivative Works.
+Licensed under the Proprietary Commercial Source & Distribution License (see ./LICENSE).
+Wszelkie Prawa Zastrzeżone / All Rights Reserved.
+Bezwzględny zakaz kopiowania, rozpowszechniania i rozbudowywania kodu.
+Użytek komercyjny wyłącznie na drodze zakupu licencji: znakhumbledrummer@gmail.com
 
-TRADEMARK & BRAND RESERVATION NOTICE (Apache-2.0 Section 6)
-Protected marks NOT licensed under Apache-2.0:
+TRADEMARK & BRAND RESERVATION NOTICE
+Protected proprietary marks and IP:
   - "Ekotone"
   - "Ekotone 3D"
+  - "Ekon"
   - "Puffik"
-  - Character likeness, preview artwork, gallery, icons, and logos (see ./TRADEMARKS.md)
+  - Character likeness, Marschner shaders, quantum engine, and visual assets (see ./TRADEMARKS.md)
 
 Creator / Author   : znakhumbledrummer (HumbleDrummer · Wykonawca)
-License Identifier : Apache-2.0 (Sections 1-9 preserved verbatim in ./LICENSE)
+License Identifier : Proprietary Commercial (All Rights Reserved)
+Purchase Contact   : znakhumbledrummer@gmail.com
 Trademark Policy   : TRADEMARKS.md (All brand rights reserved)
 Security Policy    : SECURITY.md
-Rights Contact     : znakhumbledrummer@gmail.com
-Edition Scope      : Ekotone 3D Public GitHub Edition
-Integrity Note     : SHA-256 attests this NOTICE profile text; ./LICENSE stays standard Apache-2.0.
+Edition Scope      : Ekotone 3D Public Demo & Commercial Release
+Integrity Note     : SHA-256 attests this proprietary profile text; ./LICENSE details full purchase terms.
 `;
 
-export const LICENSE_TEXT = `${APACHE_NOTICE_TEXT}
-Full license text: https://www.apache.org/licenses/LICENSE-2.0 (and ./LICENSE)
-`;
+export const APACHE_NOTICE_TEXT = PROPRIETARY_NOTICE_TEXT;
+export const LICENSE_TEXT = PROPRIETARY_NOTICE_TEXT;
 
 // Kompatybilne aliasy używane przez silnik podpisów i pakowania
 export const MIT_LICENSE_OWNER = LICENSE_OWNER;

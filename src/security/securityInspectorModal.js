@@ -331,7 +331,7 @@ async function renderSecurityInspectorContent() {
     const snapNow = sovereignSignatureChain.getSnapshot();
     const certContent = `${MIT_LICENSE_TEXT}
 ===============================================================================
-DUAL CRYPTOGRAPHIC SIGNATURE CERTIFICATE (APACHE2-EKOTONE-TRADEMARK-V2)
+DUAL CRYPTOGRAPHIC SIGNATURE CERTIFICATE (PROPRIETARY-EKOTONE-COMMERCIAL-V3)
 ===============================================================================
 NOTICE SHA-256      : ${mitHash}
 Primary Algorithm   : ${snapNow.algorithm}
@@ -342,10 +342,10 @@ Head Co-Signature   : ${snapNow.headCoSignature || 'genesis'}
 Primary Public JWK  : ${JSON.stringify(snapNow.publicKeyJwk || {})}
 Co-Signer P-384 JWK : ${JSON.stringify(snapNow.coPublicKeyJwk || {})}
 `;
-    downloadTextFile('EKOTONE-APACHE2-DUALSIG-NOTICE.txt', certContent, 'text/plain;charset=utf-8');
+    downloadTextFile('EKOTONE-PROPRIETARY-COMMERCIAL-CERT.txt', certContent, 'text/plain;charset=utf-8');
     const out = body.querySelector('#sec-verify-result');
     if (out) {
-      out.textContent = `Pobrano pakiet Apache 2.0 + NOTICE z podwójnym podpisem P-256 + P-384 (SHA-256: ${mitHash.slice(0, 14)}…).`;
+      out.textContent = `Pobrano certyfikat licencji komercyjnej z podwójnym podpisem P-256 + P-384 (SHA-256: ${mitHash.slice(0, 14)}…).`;
       out.style.color = '#34d399';
     }
   });

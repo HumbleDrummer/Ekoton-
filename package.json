@@ -2,7 +2,7 @@
   "name": "fursim",
   "private": true,
   "version": "1.0.0",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>",
   "description": "Interactive 3D WebGL2/GPGPU fur physics and Marschner hair shading simulation for a stylized creature across studio, nature, and live AR camera environments.",
   "scripts": {

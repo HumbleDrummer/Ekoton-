@@ -387,12 +387,12 @@ if errorlevel 1 (
     protocol: 'EKOTONE-WIN11-ZERO-INSTALL-V3',
     entityMode: 'AUTONOMOUS_BYT_NO_REGISTRY',
     generatedAt: generatedIso,
-    license: 'Apache-2.0 + NOTICE Trademark Policy (2026 znakhumbledrummer (HumbleDrummer) · Ekotone 3D Project <znakhumbledrummer@gmail.com>)',
+    license: 'Proprietary Commercial License (All Rights Reserved — 2026 znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>)',
     mitLicenseSha256,
     ownerIdentity: chainSnap.ownerTag,
     algorithm: chainSnap.algorithm || 'DUAL: ECDSA-P256 + ECDSA-P384',
     headSignature: headSig,
-    coAlgorithm: chainSnap.coAlgorithm || 'ECDSA-P384 + SHA-384 + APACHE2-COSIGN',
+    coAlgorithm: chainSnap.coAlgorithm || 'ECDSA-P384 + SHA-384 + PROPRIETARY-EKOTONE-COMMERCIAL-V3',
     headCoSignature: chainSnap.headCoSignature || chainSnap.headBlock?.coShortSignature || null,
     headBlockHash: chainSnap.headBlock?.blockHash || 'genesis',
     totalSignedBlocks: chainSnap.totalBlocks,
@@ -419,7 +419,7 @@ if errorlevel 1 (
     { name: 'Ekotone-Byt-ZeroInstall.ps1', content: ps1Script, role: 'Bezrejestrowy skrypt PowerShell + weryfikator SHA-256 & ZWM2' },
     { name: 'Ekotone-Byt-Kapsula.ekobyt.html', content: capsuleHtml, role: 'Samowystarczalna Kapsuła Offline Bytu Ekotone' },
     { name: 'Ekotone-Lancuch-Podpisow.sig.json', content: sigJsonText, role: 'Ciągły łańcuch podwójnych podpisów kryptograficznych (P-256 + P-384)' },
-    { name: 'NOTICE', content: MIT_LICENSE_TEXT, role: 'Nota atrybucji Apache-2.0 i zastrzeżenie znaków towarowych Ekotone / Puffik (Dual-Sig SHA-256)' }
+    { name: 'NOTICE', content: MIT_LICENSE_TEXT, role: 'Własnościowa Licencja Komercyjna i zastrzeżenie znaków towarowych Ekotone (All Rights Reserved)' }
   ];
 
   const shaLines = [

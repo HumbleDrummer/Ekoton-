@@ -1,42 +1,42 @@
-Ekotone 3D — Interactive Quantum Fur Simulation & Companion
+Ekotone 3D — Interactive Quantum Fur Simulation & Companion (Ekon Solo Edition)
 Copyright 2026 znakhumbledrummer (HumbleDrummer · Ekotone 3D Project)
 Creator / Author (Wykonawca): znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>
 
-Licensed under the Apache License, Version 2.0 (see ./LICENSE).
-This NOTICE file is distributed pursuant to Section 4(d) of the Apache License,
-Version 2.0, and MUST be preserved in all redistributions and Derivative Works.
+Licensed under the Proprietary Commercial Source & Distribution License (see ./LICENSE).
+Wszelkie Prawa Zastrzeżone / All Rights Reserved.
+Kopiowanie, redystrybucja i rozbudowywanie są bezwzględnie zabronione.
+Korzystanie komercyjne wyłącznie poprzez zakup licencji: znakhumbledrummer@gmail.com
 
 -------------------------------------------------------------------------------
-TRADEMARK & BRAND RESERVATION NOTICE (Apache-2.0 Section 6)
+TRADEMARK & BRAND RESERVATION NOTICE
 -------------------------------------------------------------------------------
 The names, marks, character designs, visual identities, logos, preview imagery,
-and product designations listed below are proprietary marks of
-znakhumbledrummer (HumbleDrummer · Ekotone 3D Project · znakhumbledrummer@gmail.com) and are
-NOT licensed under the Apache License, Version 2.0:
+3D models, Marschner shaders, and product designations listed below are the exclusive
+proprietary assets and trademarks of
+znakhumbledrummer (HumbleDrummer · Ekotone 3D Project · znakhumbledrummer@gmail.com):
 
   - "Ekotone"
   - "Ekotone 3D"
+  - "Ekon"
   - "Puffik"
-  - The Ekotone & Puffik character likeness, preview artwork, icons, and logos
+  - The Ekotone creature likeness, 3D fur styling, icons, and logos
 
-See ./TRADEMARKS.md for permitted nominative references, fork naming rules,
-and trademark licensing requests.
+See ./TRADEMARKS.md for brand policies and licensing details.
 
 -------------------------------------------------------------------------------
 ATTESTATION & EDITION METADATA
 -------------------------------------------------------------------------------
 Creator / Author   : znakhumbledrummer (HumbleDrummer · Wykonawca)
-License Identifier : Apache-2.0 (Sections 1-9 preserved verbatim in ./LICENSE)
+License Identifier : Proprietary Commercial (see ./LICENSE)
+Purchase Inquiries : znakhumbledrummer@gmail.com
 Trademark Policy   : TRADEMARKS.md (All brand rights reserved)
 Security Policy    : SECURITY.md
-Rights Contact     : znakhumbledrummer@gmail.com
-Edition Scope      : Ekotone 3D Public GitHub Edition
-Integrity Note     : In-app SHA-256 digests attest the NOTICE profile text
-                     (APACHE2-EKOTONE-TRADEMARK-V2); ./LICENSE remains standard
-                     unmodified Apache-2.0 for accurate automated SPDX detection.
+Edition Scope      : Ekotone 3D Public Demo & Commercial Release
+Mode               : Single Creature Focus (Ekon)
 -------------------------------------------------------------------------------
 
 THIRD-PARTY SOFTWARE
 --------------------
-This repository uses open-source dependencies (including Three.js, Vite, React,
-and D3) under their respective upstream licenses.
+This web application bundles standard runtime open-source libraries (including Three.js,
+Vite, React, and D3) under their respective upstream permissive licenses, without
+extending any rights to the proprietary Ekotone 3D codebase, shaders, or character IP.

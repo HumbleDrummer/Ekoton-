@@ -94,9 +94,8 @@ if (publicReleasePolicy.isFeatureUnlocked('shopWarehouse') || publicReleasePolic
   throw new Error('Private modules must remain locked in public mode');
 }
 const c1 = publicReleasePolicy.getCreaturesCount();
-const c2 = publicReleasePolicy.toggleCreaturesCount();
-if (c1 === c2) throw new Error('1/2 creatures toggle failed');
-publicReleasePolicy.setCreaturesCount(c1);
+if (c1 !== 1) throw new Error('Ekon solo mode must enforce exactly 1 creature');
+publicReleasePolicy.setCreaturesCount(1);
 
 // Test 11: Bilingual PL / EN dictionary completeness for navigation & shortcuts
 const requiredKeys = [

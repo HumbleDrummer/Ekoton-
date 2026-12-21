@@ -34,9 +34,9 @@ class OwnerSecurityEnclave {
       tenantId: 'ekotone_public_demo_v1',
       role: 'PUBLIC_DEMO_VISITOR',
       securityLevel: 'PUBLIC_LOCKED_DEFAULT',
-      license: 'Apache-2.0 + NOTICE Trademark Policy (Copyright 2026 znakhumbledrummer (HumbleDrummer) · Ekotone 3D Project <znakhumbledrummer@gmail.com>)',
-      creatorSignature: 'SIG_EKOTONE_APACHE2_TRADEMARK_V2',
-      coSignatureProfile: 'ECDSA-P384 + SHA-384 + APACHE2-EKOTONE-TRADEMARK-V2',
+      license: 'Proprietary Commercial License (All Rights Reserved — Copyright 2026 znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>)',
+      creatorSignature: 'SIG_EKOTONE_PROPRIETARY_COMMERCIAL_V3',
+      coSignatureProfile: 'ECDSA-P384 + SHA-384 + PROPRIETARY-EKOTONE-COMMERCIAL-V3',
       genesisTimestamp: '2026-03-01T00:00:00.000Z'
     };
 

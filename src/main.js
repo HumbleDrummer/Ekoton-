@@ -194,7 +194,7 @@ const cosmicCompanion = createCosmicCompanion(scene);
 
 // Initialize Miniature Furry Companion ("Puffik — Mały Włochacz Przyjaciel") sharing 3D scene lighting
 const miniCompanion = createMiniFluffCompanion(scene, simState);
-miniCompanion.setVisible(publicReleasePolicy.getCreaturesCount() === 2);
+miniCompanion.setVisible(false);
 
 // Initialize 3D Confidence Particle Aura orbiting Ekotone (synced to Neuro-Voice confidence & frequency)
 const confidenceAura = createConfidenceAura3D(scene);
@@ -2459,15 +2459,17 @@ function animate() {
   _prevFurSimCollapsed = Boolean(q3dTelemetry.collapsed);
 
   // Update miniature furry companion ("Puffik") synced to Ekotone position, scale, boop, lighting & qubit q1
-  miniCompanion.update(dt, elapsedTime, {
-    creaturePos: creature.root.position,
-    creatureScale: creature.root.scale.x,
-    isSleeping: creature.isSleeping(),
-    isEkotonePetted: isPointerOverCreature,
-    boopShockwave,
-    cameraPos: camera.position,
-    quantumTelemetry: q3dTelemetry
-  });
+  if (miniCompanion.isVisible()) {
+    miniCompanion.update(dt, elapsedTime, {
+      creaturePos: creature.root.position,
+      creatureScale: creature.root.scale.x,
+      isSleeping: creature.isSleeping(),
+      isEkotonePetted: isPointerOverCreature,
+      boopShockwave,
+      cameraPos: camera.position,
+      quantumTelemetry: q3dTelemetry
+    });
+  }
 
   // Update 3D Confidence Particle Aura synced to Neuro-Voice confidence, visemes & personality palette
   const activeViseme = Number(ekotoneVoiceModule.activeVisemeOpenness) || 0.0;
