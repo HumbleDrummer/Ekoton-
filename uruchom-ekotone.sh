@@ -22,7 +22,7 @@ fi
 
 if [[ ! -d "node_modules" ]]; then
   echo "[1/3] Instalowanie zaleznosci npm..."
-  npm install
+  npm ci --ignore-scripts
 fi
 
 if [[ "$REBUILD" -eq 1 || ! -f "dist/index.html" ]]; then

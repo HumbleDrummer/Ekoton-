@@ -52,12 +52,7 @@ jobs:
           fi
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci --ignore-scripts
 
       - name: TypeScript typecheck
         run: npm run lint

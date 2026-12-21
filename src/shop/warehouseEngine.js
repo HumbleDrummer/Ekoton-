@@ -124,7 +124,7 @@ class WarehouseEngine {
       return { success: false, reason: 'Brak wystarczającej ilości sztuk w wybranym magazynie' };
     }
 
-    const reservationId = `res_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+    const reservationId = `res_${globalThis.crypto.randomUUID()}`;
     const expiresAt = Date.now() + 15 * 60 * 1000;
 
     this.inventory[sku][warehouseId] -= qty;

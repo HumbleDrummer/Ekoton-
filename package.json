@@ -6,17 +6,17 @@
   "author": "znakhumbledrummer (HumbleDrummer) <znakhumbledrummer@gmail.com>",
   "description": "Interactive 3D WebGL2/GPGPU fur physics and Marschner hair shading simulation for a stylized creature across studio, nature, and live AR camera environments.",
   "scripts": {
-    "predev": "[ -d node_modules/.bin ] || bun install || npm install",
+    "predev": "[ -d node_modules/.bin ] || npm ci --ignore-scripts",
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "prebuild": "[ -d node_modules/.bin ] || bun install || npm install",
+    "prebuild": "[ -d node_modules/.bin ] || npm ci --ignore-scripts",
     "build": "vite build",
-    "prelint": "[ -d node_modules/.bin ] || bun install || npm install",
+    "prelint": "[ -d node_modules/.bin ] || npm ci --ignore-scripts",
     "lint": "tsc --noEmit",
     "start": "node server.js",
     "local": "vite build && node server.js",
     "build:pages": "PUBLIC_RELEASE_MODE=true vite build",
     "verify": "npm run lint && npm test && npm run build",
-    "test": "node tests/voiceModule.test.mjs && node tests/quantumModule.test.mjs",
+    "test": "node tests/voiceModule.test.mjs && node tests/quantumModule.test.mjs && node tests/localModelBridgeSecurity.test.mjs",
     "test:e2e": "node tests/e2eUiSmoke.mjs"
   },
   "dependencies": {
