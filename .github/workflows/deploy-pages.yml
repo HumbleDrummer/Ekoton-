@@ -35,19 +35,23 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+        continue-on-error: true
+
       - name: Run tests before deployment
         run: npm test
 
       - name: Build static 3D demo for GitHub Pages
         env:
           PUBLIC_RELEASE_MODE: "true"
-          VITE_BASE_PATH: "/${{ github.event.repository.name }}/"
+          VITE_BASE_PATH: "${{ steps.pages.outputs.base_path || format('/{0}/', github.event.repository.name || 'Ekoton-') }}"
         run: |
           npm run build
           touch dist/.nojekyll
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

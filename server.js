@@ -677,13 +677,16 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
       return;
     }
 
-    if (pathname === '/') {
+    if (pathname === '/' || pathname === '/Ekoton-' || pathname === '/Ekoton-/') {
       pathname = '/index.html';
     }
 
     // Prevent directory traversal via strict segment filtering + realpath containment
-    const safeSegments = pathname.split('/').filter((seg) => seg && seg !== '.' && seg !== '..' && !seg.includes('\\'));
-    let filePath = path.join(ROOT_DIR, ...safeSegments);
+    let safeSegments = pathname.split('/').filter((seg) => seg && seg !== '.' && seg !== '..' && !seg.includes('\\'));
+    if (safeSegments[0] === 'Ekoton-') {
+      safeSegments.shift();
+    }
+    let filePath = safeSegments.length === 0 ? path.join(ROOT_DIR, 'index.html') : path.join(ROOT_DIR, ...safeSegments);
 
     const resolvedRoot = fs.realpathSync(ROOT_DIR);
     const resolvedCandidate = path.resolve(filePath);

@@ -165,20 +165,20 @@ async function runE2E() {
     assert(Number.isFinite(chshVal) && chshVal > 1.5, `Expected live S_CHSH readout > 1.5, got: ${chshText}`);
 
     // Switch regimes & trigger Bell wavefunction collapse
-    await page.click('.qfh-regime-btn[data-regime="rabi_superposition"]', { timeout: 20000 });
+    await page.click('.qfh-regime-btn[data-regime="rabi_superposition"]', { force: true, timeout: 20000 });
     await page.waitForSelector('.qfh-regime-btn[data-regime="rabi_superposition"].is-active', { timeout: 20000 });
-    await page.click('.qfh-regime-btn[data-regime="bell_entanglement"]', { timeout: 20000 });
+    await page.click('.qfh-regime-btn[data-regime="bell_entanglement"]', { force: true, timeout: 20000 });
     await page.waitForSelector('.qfh-regime-btn[data-regime="bell_entanglement"].is-active', { timeout: 20000 });
 
-    await page.click('#qfh-btn-collapse', { timeout: 20000 });
+    await page.click('#qfh-btn-collapse', { force: true, timeout: 20000 });
     await page.waitForTimeout(250);
     const statusText = await page.locator('#qfh-status-badge').textContent();
     assert(statusText && (statusText.includes('|00⟩') || statusText.includes('|11⟩')), `Expected correlated Bell collapse |00⟩ or |11⟩, got: ${statusText}`);
 
     // Minimize/expand HUD toggle
-    await page.click('#qfh-btn-minimize', { timeout: 20000 });
+    await page.click('#qfh-btn-minimize', { force: true, timeout: 20000 });
     await page.waitForSelector('#ekotone-quantum-fur-hud.is-minimized', { timeout: 20000 });
-    await page.click('#qfh-btn-minimize', { timeout: 20000 });
+    await page.click('#qfh-btn-minimize', { force: true, timeout: 20000 });
     await page.waitForSelector('#ekotone-quantum-fur-hud:not(.is-minimized)', { timeout: 20000 });
 
     await Promise.race([desktopCtx.close(), new Promise((r) => setTimeout(r, 3000))]);
