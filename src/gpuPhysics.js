@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 import * as THREE from 'three';
 import { GPUComputationRenderer } from 'three/examples/jsm/misc/GPUComputationRenderer.js';
 

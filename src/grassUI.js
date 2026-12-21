@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Minimalist, XSS-safe DOM UI for GPU Grass Painter (Brush Radius/Strength/Softness, Blade Properties, Lighting)
 // Strictly uses document.createElement and textContent for safe DOM construction.
 

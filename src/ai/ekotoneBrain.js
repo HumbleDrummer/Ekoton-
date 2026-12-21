@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Mozg AI i kontroler symulacji bytu Ekotone (Ekotone Autonomous AI Brain)
 import { voiceEngine } from './voiceEngine.js';
 import { applyBreed, CREATURE_BREEDS } from '../shop/creatureBreeds.js';

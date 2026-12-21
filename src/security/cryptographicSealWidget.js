@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Designerska Pieczęć Kryptograficzna „ZNAK SOVEREIGN SEAL”
 // Warstwowy medalion giloszowo-pryzmatyczny SVG z deterministycznym sigilem hasha SHA-256,
 // pionową kolumną znaku wodnego ZWM2 oraz interaktywnym skanerem weryfikacji i stemplowania.

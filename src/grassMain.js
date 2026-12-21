@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {

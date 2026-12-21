@@ -45,6 +45,10 @@ function createHairBladeTemplateGeometry(segments = 20) {
  * - Default WebGPU / GPU Fur Mode: 64-Layer Volumetric GPU Shell Mesh + 60,000 GPU-Instanced 3D Tapered Hair Strands + GPGPU Verlet
  * - Fallback / Toggleable WebGL Mode: Lightweight analytical WebGL fur (32 shells + 26k plush strands, zero GPGPU RTT)
  */
+/**
+ * @param {any} baseGeometry
+ * @param {Record<string, any>} initialParams
+ */
 export function createGPUFurSystem(baseGeometry, initialParams) {
   let gpuFurEnabled = initialParams.gpuFurEnabled !== undefined ? Boolean(initialParams.gpuFurEnabled) : true;
 
@@ -330,6 +334,7 @@ export function createGPUFurSystem(baseGeometry, initialParams) {
   strandMesh.frustumCulled = false;
   strandMesh.renderOrder = 2;
 
+  /** @param {number} density */
   function updateDensity(density) {
     const clamped = Math.max(0.1, Math.min(1.0, density));
     sharedUniforms.uFurDensity.value = clamped;
@@ -337,6 +342,7 @@ export function createGPUFurSystem(baseGeometry, initialParams) {
     strandGeometry.instanceCount = Math.floor(cap * clamped);
   }
 
+  /** @param {boolean} enabled */
   function setGPUFurEnabled(enabled) {
     gpuFurEnabled = Boolean(enabled);
     sharedUniforms.uGpuFurMode.value = gpuFurEnabled ? 1.0 : 0.0;
@@ -346,6 +352,7 @@ export function createGPUFurSystem(baseGeometry, initialParams) {
     strandGeometry.instanceCount = Math.floor(cap * sharedUniforms.uFurDensity.value);
   }
 
+  /** @param {string | number} styleId */
   function setHairstyle(styleId) {
     let modeVal = 0.0;
     if (styleId === 'crest' || styleId === 1) modeVal = 1.0;
@@ -354,12 +361,14 @@ export function createGPUFurSystem(baseGeometry, initialParams) {
     sharedUniforms.uHairstyle.value = modeVal;
   }
 
+  /** @param {boolean} active */
   function setPlasmaMode(active) {
     sharedUniforms.uPlasmaMode.value = active ? 1.0 : 0.0;
   }
 
   let performanceMode = false;
 
+  /** @param {boolean} enabled */
   function setPerformanceMode(enabled) {
     performanceMode = Boolean(enabled);
     if (performanceMode) {
@@ -375,6 +384,7 @@ export function createGPUFurSystem(baseGeometry, initialParams) {
     }
   }
 
+  /** @param {number} val */
   function setSleepDim(val) {
     sharedUniforms.uSleepDim.value = Math.max(0.0, Math.min(1.0, Number(val) || 0.0));
   }

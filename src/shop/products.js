@@ -159,10 +159,12 @@ export const PRODUCTS = [
   }
 ];
 
+/** @param {string} id */
 export function getProductById(id) {
   return PRODUCTS.find(p => p.id === id) || null;
 }
 
+/** @param {number | string} points */
 export function formatPrice(points) {
   return `${Math.round(Number(points) || 0)} pkt demo`;
 }

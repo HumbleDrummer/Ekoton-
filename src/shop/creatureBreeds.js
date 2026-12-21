@@ -106,10 +106,15 @@ export const CREATURE_BREEDS = [
   }
 ];
 
+/** @param {string} id */
 export function getBreedById(id) {
   return CREATURE_BREEDS.find(b => b.id === id) || CREATURE_BREEDS[0];
 }
 
+/**
+ * @param {string} breedId
+ * @param {{ creature?: any; furSystem?: any; voiceEngine?: any; onNotification?: (msg: string) => void }} context
+ */
 export function applyBreed(breedId, { creature, furSystem, voiceEngine, onNotification }) {
   const breed = getBreedById(breedId);
   if (!breed) return null;

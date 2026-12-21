@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Interfejs Okna Terminala CLI, Czatu AI i Skarbca PIN Wlasciciela
 import { voiceEngine } from './voiceEngine.js';
 import { ownerEnclave } from '../security/ownerEnclave.js';

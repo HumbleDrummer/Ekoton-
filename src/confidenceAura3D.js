@@ -5,6 +5,7 @@ import * as THREE from 'three';
  * Zero-GC shader punktów orbitujący wokół Ekotone, pulsujący w dokładnej synchronizacji
  * z metryką pewności siebie Neuro-Głosu i częstotliwością interakcji użytkownika.
  */
+/** @param {any} scene */
 export function createConfidenceAura3D(scene) {
   const PARTICLE_COUNT = 96;
   const positions = new Float32Array(PARTICLE_COUNT * 3);
@@ -144,11 +145,25 @@ export function createConfidenceAura3D(scene) {
   let pulsePhase = 0.0;
   let elapsed = 0.0;
 
+  /**
+   * @param {string | number} [lowHex]
+   * @param {string | number} [highHex]
+   */
   function setPalette(lowHex, highHex) {
     if (lowHex) _targetColorLow.set(lowHex);
     if (highHex) _targetColorHigh.set(highHex);
   }
 
+  /**
+   * @param {number} dt
+   * @param {any} creaturePos
+   * @param {number} creatureScale
+   * @param {{ confidenceLevel?: number; pulseHz?: number } | null | undefined} confidenceMetrics
+   * @param {boolean} [isSpeaking]
+   * @param {boolean} [isSleeping]
+   * @param {number} [pixelRatio]
+   * @param {number} [visemeLevel]
+   */
   function update(dt, creaturePos, creatureScale, confidenceMetrics, isSpeaking = false, isSleeping = false, pixelRatio = 1, visemeLevel = 0.0) {
     const safeDt = Math.min(Math.max(dt, 0.001), 0.05);
     elapsed += safeDt;
@@ -181,6 +196,7 @@ export function createConfidenceAura3D(scene) {
     uniforms.uPixelRatio.value = pixelRatio;
   }
 
+  /** @param {boolean} visible */
   function setVisible(visible) {
     points.visible = Boolean(visible);
   }

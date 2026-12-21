@@ -4,6 +4,7 @@
 
 import { getLang } from '../config/i18n.js';
 
+/** @param {{ onMicClick?: () => void; onStudioClick?: () => void }} [options] */
 export function createSpeechBubble3D(options = {}) {
   let bubbleEl = document.getElementById('ekotone-speech-bubble-3d');
   if (bubbleEl) {
@@ -42,19 +43,24 @@ export function createSpeechBubble3D(options = {}) {
   if (micBtn && typeof options.onMicClick === 'function') {
     micBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      options.onMicClick();
+      options.onMicClick?.();
     });
   }
 
   if (studioBtn && typeof options.onStudioClick === 'function') {
     studioBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      options.onStudioClick();
+      options.onStudioClick?.();
     });
   }
   let isVisible = false;
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let hideTimer = null;
 
+  /**
+   * @param {string} text
+   * @param {{ levelTitle?: string }} [meta]
+   */
   function showBubble(text, meta = {}) {
     if (!text || !bubbleEl) return;
     if (hideTimer) clearTimeout(hideTimer);
@@ -93,6 +99,11 @@ export function createSpeechBubble3D(options = {}) {
     }, 280);
   }
 
+  /**
+   * @param {number} screenX
+   * @param {number} screenY
+   * @param {boolean} [isBehindCamera]
+   */
   function updatePosition(screenX, screenY, isBehindCamera = false) {
     if (!bubbleEl || bubbleEl.hidden || !isVisible) return;
 

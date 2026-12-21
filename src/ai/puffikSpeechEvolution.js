@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // System Ewolucji Mowy Niebieskiego Puffika (5 etapów rozwoju od melodyjnych dźwięków po płynną polszczyznę)
 // Zsynchronizowany z wejściem głosowym (mikrofon VAD), dotykiem 3D, dialogami maluchów i lokalnym modelem AI.
 

@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Most Pamięci Trwałej Mowy Puffika (Local Storage Bridge v2)
 // Atomowo synchronizuje i utrwala wyuczone wzorce językowe, słownik, wagi intencji oraz postęp
 // ewolucji mowy Puffika pomiędzy sesjami przeglądarki, z sumą kontrolną FNV-1a, kopią zapasową,

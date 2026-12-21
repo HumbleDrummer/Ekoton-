@@ -6,7 +6,9 @@ import { getLang } from '../config/i18n.js';
 import { bioAcousticSynth } from '../sound/bioAcousticSynth.js';
 
 export class EkotoneSpeechRecognition {
+  /** @param {{ onStart?: (() => void) | null; onResult?: ((text: string, isFinal: boolean) => void) | null; onFinalResult?: ((text: string) => void) | null; onError?: ((err: string) => void) | null; onEnd?: ((text: string) => void) | null }} [options] */
   constructor(options = {}) {
+    /** @type {SpeechRecognitionInstance | null} */
     this.recognition = null;
     this.isListening = false;
     this.currentTranscript = '';
@@ -31,6 +33,7 @@ export class EkotoneSpeechRecognition {
 
     try {
       const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognitionClass) return;
       this.recognition = new SpeechRecognitionClass();
       this.recognition.continuous = false;
       this.recognition.interimResults = true;

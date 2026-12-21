@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 import { polishKnowledgeEngine } from './polishKnowledgeEngine.js';
 
 const DOMAIN_BANKS = {

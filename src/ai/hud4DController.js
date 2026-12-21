@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Silnik Kontekstowy 4D HUD, Warstwowego Glassmorphismu oraz Reorganizacji Menu wg Punktów Fonetycznych (PF)
 // Łączy stan sceny 3D (kamera, światło, sen, mowa, emocje) z adaptacyjnym układem interfejsu HUD i ochroną 60 FPS.
 

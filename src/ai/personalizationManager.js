@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Centralny Menedżer Personalizacji Bytu Ekotone (Personalization Manager)
 // Zarządza wszystkimi aspektami działania Ekotone:
 // 1. Osobowość i Zachowanie AI

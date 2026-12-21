@@ -17,12 +17,22 @@ import { ownerEnclave } from '../security/ownerEnclave.js';
 
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
+/**
+ * @param {number} val
+ * @param {number} min
+ * @param {number} max
+ * @param {number} [fallback]
+ */
 function clamp(val, min, max, fallback = min) {
   const num = Number(val);
   if (!Number.isFinite(num)) return fallback;
   return Math.max(min, Math.min(max, num));
 }
 
+/**
+ * @param {unknown} val
+ * @param {string} [fallback]
+ */
 function sanitizeHex(val, fallback = '#ffffff') {
   if (typeof val === 'string' && HEX_COLOR_REGEX.test(val.trim())) {
     return val.trim();
@@ -31,12 +41,15 @@ function sanitizeHex(val, fallback = '#ffffff') {
 }
 
 export class ARLightingUtility {
+  /** @param {{ enabled?: boolean; autoAdapt?: boolean; sensitivity?: 'smooth' | 'balanced' | 'fast'; ambientOffset?: number; kelvinLock?: number | null }} [options] */
   constructor(options = {}) {
     this.enabled = options.enabled !== undefined ? options.enabled : true;
     this.autoAdapt = options.autoAdapt !== undefined ? options.autoAdapt : true;
-    this.sensitivity = options.sensitivity || 'balanced'; // 'smooth' | 'balanced' | 'fast'
+    /** @type {'smooth' | 'balanced' | 'fast'} */
+    this.sensitivity = options.sensitivity || 'balanced';
     this.ambientOffset = options.ambientOffset || 0.0;
-    this.kelvinLock = options.kelvinLock || null; // null or number (e.g. 5500)
+    /** @type {number | null} */
+    this.kelvinLock = options.kelvinLock || null;
 
     // Internal downsampled analysis canvas
     this.cvCanvas = document.createElement('canvas');
@@ -70,11 +83,13 @@ export class ARLightingUtility {
 
     this.lastAnalysisTime = 0;
     this.frameCount = 0;
+    /** @type {Set<(state: Record<string, any>) => void>} */
     this.listeners = new Set();
   }
 
   /**
    * Set sensitivity speed factor
+   * @param {'smooth' | 'balanced' | 'fast'} mode
    */
   setSensitivity(mode) {
     if (['smooth', 'balanced', 'fast'].includes(mode)) {
@@ -84,6 +99,7 @@ export class ARLightingUtility {
 
   /**
    * Manual offset override for ambient brightness boost (-0.3 to +0.5)
+   * @param {number} offset
    */
   setAmbientOffset(offset) {
     this.ambientOffset = clamp(offset, -0.4, 0.6, 0.0);
@@ -91,6 +107,7 @@ export class ARLightingUtility {
 
   /**
    * Lock or unlock Kelvin color temperature
+   * @param {number | null | undefined} kelvinVal
    */
   setKelvinLock(kelvinVal) {
     if (kelvinVal === null || kelvinVal === undefined) {
@@ -103,6 +120,9 @@ export class ARLightingUtility {
   /**
    * Main computer vision video analysis frame step
    * Safely inspects video or canvas source and computes environmental illuminant metrics.
+   * @param {CanvasImageSource | null} videoSource
+   * @param {boolean} [isLive]
+   * @param {number} [currentFps]
    */
   analyzeFrame(videoSource, isLive = false, currentFps = 60) {
     if (!this.enabled || !this.autoAdapt) return this.lightState;
@@ -116,7 +136,7 @@ export class ARLightingUtility {
 
     const t0 = performance.now();
 
-    if (!videoSource) return this.lightState;
+    if (!videoSource || !this.cvCtx) return this.lightState;
 
     // Security & Safety: Validate video readiness before drawing
     if (videoSource instanceof HTMLVideoElement && videoSource.readyState < 2) {
@@ -292,6 +312,7 @@ export class ARLightingUtility {
 
   /**
    * Apply calculated environmental light parameters directly into Three.js scene lights & uniforms
+   * @param {{ simState?: any; furSystem?: any; renderer?: any; keyLight?: any; rimLight?: any; hemiLight?: any }} params
    */
   applyToScene({ simState, furSystem, renderer, keyLight, rimLight, hemiLight }) {
     if (!this.enabled || !this.autoAdapt) return;
@@ -373,6 +394,7 @@ export class ARLightingUtility {
     };
   }
 
+  /** @param {(state: Record<string, any>) => void} callback */
   onTelemetryUpdate(callback) {
     if (typeof callback === 'function') {
       this.listeners.add(callback);

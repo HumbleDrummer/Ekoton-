@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // PolishNeuroSynth — Zaawansowany Polski Syntezator Formantowo-Prozodyczny Web Audio API
 // Generuje w 100% proceduralnie w czasie rzeczywistym pełen trakt głosowy dla języka polskiego:
 // - Krtań F0 (piła + trójkąt z LFO wibratem i krzywą intonacji paroksytonicznej)

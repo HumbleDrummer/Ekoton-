@@ -13,9 +13,12 @@ const SHORTCUT_ITEMS = [
   { key: 'H / ESC', pl: 'Tryb Kino (ukryj cały interfejs / wyjdź)', en: 'Cinema Mode (hide all UI / exit)' }
 ];
 
+/** @type {HTMLDivElement | null} */
 let modalEl = null;
+/** @type {(() => void) | null} */
 let unsubscribeLang = null;
 
+/** @param {HTMLElement | null} listEl */
 function renderShortcutRows(listEl) {
   if (!listEl) return;
   const isEn = getLang() === 'en';

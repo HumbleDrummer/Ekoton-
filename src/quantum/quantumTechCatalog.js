@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Katalog 25 Technologii Komputera Kwantowego Ekotone (5 Filarów Bazowych + 20 Technologii Przyszłości Hard Master)
 // Oraz kontroler stanu QPU z fizyką kriogeniczną, persystencją JSON i syntezą Architekta.
 

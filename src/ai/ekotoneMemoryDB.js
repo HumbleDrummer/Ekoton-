@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Lokalny system zarzadzania stanem IndexedDB (Ekotone Memory & Milestones Vault)
 // Przechowuje historie konwersacji, kamienie milowe rozwoju oraz cechy osobowosci bytu.
 
@@ -897,14 +898,19 @@ class EkotoneMemoryDB {
   // --- ZARZĄDZANIE INTERAKCJAMI SYMULACJI OFFLINE & SYNCHRONIZACJA ---
 
   // Rejestracja zdarzenia interakcji w trybie offline / kolejce
-  async recordOfflineInteraction({ type, details = {}, vitalitySnapshot = null }) {
+  /**
+   * @param {{ type: string; details?: Record<string, unknown>; priority?: string; vitalitySnapshot?: any }} params
+   */
+  async recordOfflineInteraction({ type, details = {}, priority = 'standard', vitalitySnapshot = null }) {
     await this.initPromise;
     if (!this.db) return null;
 
+    /** @type {Record<string, any>} */
     const record = {
       timestamp: Date.now(),
       sessionId: this.sessionId,
       type, // 'petting' | 'boop' | 'salto' | 'sleep' | 'breed' | 'dialogue' | 'affection'
+      priority,
       details,
       synced: false,
       vitalitySnapshot: vitalitySnapshot ? {

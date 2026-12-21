@@ -4,7 +4,9 @@
 
 class BioAcousticSynth {
   constructor() {
+    /** @type {AudioContext | null} */
     this.ctx = null;
+    /** @type {GainNode | null} */
     this.masterGain = null;
     this.isMuted = false;
   }
@@ -34,6 +36,7 @@ class BioAcousticSynth {
     }
   }
 
+  /** @param {boolean} muted */
   setMuted(muted) {
     this.isMuted = Boolean(muted);
     if (this.masterGain && this.ctx) {
@@ -42,6 +45,7 @@ class BioAcousticSynth {
   }
 
   // Urocze ćwierknięcie biomechaniczne przy rozpoczęciu mowy lub reakcji stworka
+  /** @param {{ freq?: number; duration?: number; volume?: number }} [options] */
   playChirp(options = {}) {
     if (this.isMuted) return;
     const ctx = this.ensureContext();

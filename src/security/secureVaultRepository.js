@@ -8,18 +8,22 @@ const VAULT_STORE = 'encrypted_records';
 
 export class SecureVaultRepository {
   constructor() {
+    /** @type {IDBDatabase | null} */
     this.db = null;
+    /** @type {CryptoKey | null} */
     this.cachedCryptoKey = null;
+    /** @type {string | null} */
     this.vaultSalt = null;
     this.isUnlocked = false;
   }
 
+  /** @returns {Promise<IDBDatabase>} */
   async openDB() {
     if (this.db) return this.db;
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(VAULT_DB_NAME, VAULT_DB_VERSION);
       req.onupgradeneeded = (e) => {
-        const db = e.target.result;
+        const db = /** @type {IDBOpenDBRequest} */ (e.target).result;
         if (!db.objectStoreNames.contains(VAULT_STORE)) {
           const store = db.createObjectStore(VAULT_STORE, { keyPath: 'id' });
           store.createIndex('category', 'category', { unique: false });
@@ -35,6 +39,10 @@ export class SecureVaultRepository {
   }
 
   // Wyprowadzanie klucza szyfrującego AES-GCM z hasła / biometrii za pomocą PBKDF2
+  /**
+   * @param {string} passphrase
+   * @param {string} salt
+   */
   async deriveKey(passphrase, salt) {
     const enc = new TextEncoder();
     const rawKey = await crypto.subtle.importKey(
@@ -68,6 +76,7 @@ export class SecureVaultRepository {
   }
 
   // Szyfrowanie rekordu danych (obiekt JSON -> szyfrogram AES-GCM z wektorem IV)
+  /** @param {unknown} dataObj */
   async encryptData(dataObj) {
     if (!this.cachedCryptoKey) {
       throw new Error('Skarbiec zablokowany w Edycji Publicznej GitHub.');
@@ -91,6 +100,7 @@ export class SecureVaultRepository {
   }
 
   // Odszyfrowanie rekordu
+  /** @param {{ iv: number[]; cipher: number[]; algorithm?: string }} encryptedPayload */
   async decryptData(encryptedPayload) {
     if (!this.cachedCryptoKey) {
       throw new Error('Skarbiec zablokowany w Edycji Publicznej GitHub.');
@@ -110,6 +120,11 @@ export class SecureVaultRepository {
   }
 
   // Zapis zaszyfrowanego rekordu do repozytorium IndexedDB
+  /**
+   * @param {string} id
+   * @param {string} category
+   * @param {unknown} plainData
+   */
   async saveRecord(id, category, plainData) {
     const db = await this.openDB();
     const encrypted = await this.encryptData(plainData);
@@ -131,6 +146,7 @@ export class SecureVaultRepository {
   }
 
   // Pobranie i odszyfrowanie rekordu
+  /** @param {string} id */
   async getRecord(id) {
     const db = await this.openDB();
     return new Promise((resolve, reject) => {

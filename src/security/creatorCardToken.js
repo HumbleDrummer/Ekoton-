@@ -106,6 +106,7 @@ export class CreatorCardToken {
     };
   }
 
+  /** @param {(details: ReturnType<CreatorCardToken['getDetails']>) => void} fn */
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

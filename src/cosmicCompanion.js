@@ -5,6 +5,7 @@ import * as THREE from 'three';
  * An ethereal celestial companion entity that floats in zero-gravity
  * alongside Ekotone in the Multiverse, interacting with his purr,
  * joy, and cosmic sleep state.
+ * @param {any} scene
  */
 export function createCosmicCompanion(scene) {
   const root = new THREE.Group();
@@ -73,6 +74,7 @@ export function createCosmicCompanion(scene) {
   const TRAIL_COUNT = 36;
   const trailPositions = new Float32Array(TRAIL_COUNT * 3);
   const trailColors = new Float32Array(TRAIL_COUNT * 3);
+  /** @type {any[]} */
   const trailHistory = [];
 
   for (let i = 0; i < TRAIL_COUNT; i++) {
@@ -123,16 +125,25 @@ export function createCosmicCompanion(scene) {
   let isSleep = false;
   const currentPos = new THREE.Vector3(0, 1, 0);
 
+  /** @param {boolean} v */
   function setVisible(v) {
     root.visible = Boolean(v);
     trailPoints.visible = Boolean(v);
   }
 
+  /** @param {boolean} sleeping */
   function setSleepMode(sleeping) {
     isSleep = Boolean(sleeping);
   }
 
-  function update(dt, time, creatureCenterPos, isPetting, boopShockwave) {
+  /**
+   * @param {number} dt
+   * @param {number} time
+   * @param {{ x: number, y: number, z: number } | null | undefined} creatureCenterPos
+   * @param {boolean} [isPetting]
+   * @param {number} [boopShockwave]
+   */
+  function update(dt, time, creatureCenterPos, isPetting, boopShockwave = 0) {
     if (!root.visible) return;
 
     const safeDt = Math.min(Math.max(dt, 0.001), 0.033);

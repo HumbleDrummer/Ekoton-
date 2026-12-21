@@ -48,12 +48,18 @@ class UIAutoFadeManager {
     this.manualHidden = false;
     this.isInputFocused = false;
     this.isPointerOverUI = false;
+    /** @type {ReturnType<typeof setTimeout> | null} */
     this.idleTimer = null;
+    /** @type {number | null} */
     this.lastPointerX = null;
+    /** @type {number | null} */
     this.lastPointerY = null;
+    /** @type {Set<Element>} */
     this.targetElements = new Set();
+    /** @type {Set<(isFaded: boolean, state: { manualHidden: boolean; hideMode: string }) => void>} */
     this.listeners = new Set();
     this.wakeZoneMounted = false;
+    /** @type {MutationObserver | null} */
     this.mutationObserver = null;
 
     this.loadSettings();
@@ -91,7 +97,7 @@ class UIAutoFadeManager {
   hasOpenBlockingModal() {
     if (typeof document === 'undefined') return false;
     for (const sel of MODAL_SELECTORS) {
-      const el = document.querySelector(sel);
+      const el = /** @type {HTMLElement | null} */ (document.querySelector(sel));
       if (el && !el.classList.contains('hidden') && el.style.display !== 'none') {
         return true;
       }
@@ -99,8 +105,9 @@ class UIAutoFadeManager {
     return false;
   }
 
+  /** @param {EventTarget | null} target */
   isEventInsideMenuUI(target) {
-    if (!target || typeof target.closest !== 'function') return false;
+    if (!(target instanceof Element)) return false;
     return Boolean(target.closest(UI_TARGET_SELECTORS.join(',')));
   }
 
@@ -145,8 +152,9 @@ class UIAutoFadeManager {
     }, { passive: true });
 
     window.addEventListener('keydown', (e) => {
-      const activeTag = document.activeElement?.tagName;
-      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || document.activeElement?.isContentEditable;
+      const active = document.activeElement;
+      const activeTag = active?.tagName || '';
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || (active instanceof HTMLElement && active.isContentEditable);
 
       if (
         !typing &&
@@ -167,14 +175,14 @@ class UIAutoFadeManager {
     });
 
     window.addEventListener('focusin', (e) => {
-      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+      if (e.target instanceof Element && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
         this.isInputFocused = true;
         this.revealUI();
       }
     }, true);
 
     window.addEventListener('focusout', (e) => {
-      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+      if (e.target instanceof Element && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
         this.isInputFocused = false;
         if (!this.manualHidden) {
           this.resetIdleTimer();
@@ -347,6 +355,7 @@ class UIAutoFadeManager {
     return this.hideMode;
   }
 
+  /** @param {boolean | null} [forcedState] */
   toggleEnabled(forcedState = null) {
     if (forcedState !== null) {
       this.enabled = Boolean(forcedState);
@@ -369,6 +378,7 @@ class UIAutoFadeManager {
     return this.enabled;
   }
 
+  /** @param {number} ms */
   setIdleTimeout(ms) {
     this.idleTimeoutMs = Math.max(1000, Math.min(15000, Number(ms) || 3500));
     this.saveSettings();
@@ -383,6 +393,7 @@ class UIAutoFadeManager {
     return this.enabled;
   }
 
+  /** @param {(isFaded: boolean, state: { manualHidden: boolean; hideMode: string }) => void} callback */
   subscribe(callback) {
     if (typeof callback === 'function') {
       this.listeners.add(callback);
@@ -390,6 +401,7 @@ class UIAutoFadeManager {
     return () => this.listeners.delete(callback);
   }
 
+  /** @param {boolean} isFaded */
   notifyListeners(isFaded) {
     this.listeners.forEach(fn => {
       try { fn(isFaded, { manualHidden: this.manualHidden, hideMode: this.hideMode }); } catch {}

@@ -1,21 +1,27 @@
+require('./envLoader.cjs').loadLocalEnvFiles();
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const {
   getPublicReleaseMode,
   isOwnerAuthenticatedReq,
+  getAuthenticatedCustomerEmail,
   getReleaseStatus,
   claimFirstRunSecret,
   verifySecretInput,
   issueOwnerBearerToken,
+  issueCustomerSessionToken,
   revokeBearerFromReq,
   signReleaseManifestPayload
 } = require('./releaseAuthCore.cjs');
+const { handleCommerceRequest } = require('./commerceRouter.cjs');
 const {
   ALLOWED_PROXY_PORTS,
   applySecurityHeaders,
   checkAuthRateLimit,
-  isBlockedResolvedHost,
+  checkApiRateLimit,
+  isTrustedLocalRequest,
+  safeExternalFetch,
   stripBlockedHtmlBlocks,
   extractHtmlTitleLinear,
   readJsonBody,
@@ -24,8 +30,10 @@ const {
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
-const DIST_DIR = path.join(__dirname, 'dist');
-const ROOT_DIR = fs.existsSync(DIST_DIR) ? DIST_DIR : __dirname;
+const DIST_DIR = process.env.STATIC_DIST_DIR
+  ? path.resolve(process.env.STATIC_DIST_DIR)
+  : path.join(__dirname, 'dist');
+const ROOT_DIR = DIST_DIR;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -52,12 +60,33 @@ const MIME_TYPES = {
 const server = http.createServer((req, res) => {
   applySecurityHeaders(res);
   try {
-    const parsedUrl = new URL(req.url || '/', 'http://localhost');
+    const rawUrl = String(req.url || '/');
+    const rawPathPart = rawUrl.split('?')[0].split('#')[0];
+    let rawDecodedPath;
+    try {
+      rawDecodedPath = decodeURIComponent(rawPathPart);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end('Bad Request');
+      return;
+    }
+    if (rawDecodedPath.includes('\0')) {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end('Bad Request');
+      return;
+    }
+    if (rawDecodedPath.split('/').filter(Boolean).some((seg) => seg === '..' || seg.includes('\\') || (seg.startsWith('.') && seg !== '.well-known'))) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end('Forbidden');
+      return;
+    }
+
+    const parsedUrl = new URL(rawUrl, 'http://localhost');
     let pathname;
     try {
       pathname = decodeURIComponent(parsedUrl.pathname);
     } catch {
-      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end('Bad Request');
       return;
     }
@@ -85,12 +114,18 @@ const server = http.createServer((req, res) => {
           sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
           return;
         }
-        const claimed = claimFirstRunSecret(data.secret);
+        const claimed = claimFirstRunSecret(data.secret, {
+          isLocalRequest: isTrustedLocalRequest(req)
+        });
         if (!claimed.ok) {
-          sendJson(res, 400, { success: false, error: claimed.reason });
+          sendJson(res, claimed.statusCode || 403, { success: false, error: claimed.reason });
           return;
         }
         const session = issueOwnerBearerToken('scrypt_claim');
+        if (!session.ok) {
+          sendJson(res, session.statusCode || 503, { success: false, error: session.error });
+          return;
+        }
         sendJson(res, 200, { success: true, ...session, ...getReleaseStatus(req), ownerAuthenticated: true });
       });
       return;
@@ -114,6 +149,10 @@ const server = http.createServer((req, res) => {
           return;
         }
         const session = issueOwnerBearerToken(verified.mode);
+        if (!session.ok) {
+          sendJson(res, session.statusCode || 503, { success: false, error: session.error });
+          return;
+        }
         sendJson(res, 200, { success: true, ...session, ...getReleaseStatus(req), ownerAuthenticated: true });
       });
       return;
@@ -136,28 +175,45 @@ const server = http.createServer((req, res) => {
           return;
         }
         const signed = signReleaseManifestPayload(data);
+        if (!signed.ok) {
+          sendJson(res, signed.statusCode || 503, { success: false, error: signed.error });
+          return;
+        }
         sendJson(res, 200, { success: true, ...signed });
       });
       return;
     }
 
     if (pathname === '/api/gemini/chat' && req.method === 'POST') {
+      const rl = checkApiRateLimit(req);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, { success: false, error: 'Zbyt wiele zapytań AI. Spróbuj ponownie za chwilę.' });
+        return;
+      }
       readJsonBody(req).then(async (data) => {
         try {
           if (data?.__tooLarge) {
             sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
             return;
           }
-          const { message, systemInstruction, history } = data || {};
-          const apiKey = process.env.GEMINI_API_KEY;
-          const publicBlocked = getPublicReleaseMode() && !isOwnerAuthenticatedReq(req);
-          if (publicBlocked || !apiKey) {
-            sendJson(res, 200, {
+          const requireAuth = getPublicReleaseMode() || process.env.REQUIRE_AUTH_FOR_AI !== 'false';
+          const authBlocked = requireAuth && !isOwnerAuthenticatedReq(req);
+          if (authBlocked) {
+            sendJson(res, 403, {
               success: false,
               fallback: true,
-              error: publicBlocked
-                ? 'Public Demo Edition: endpoint AI zablokowany'
-                : 'GEMINI_API_KEY not configured'
+              error: 'Endpoint AI wymaga autoryzacji właściciela.'
+            });
+            return;
+          }
+          const { message, systemInstruction, history } = data || {};
+          const apiKey = process.env.GEMINI_API_KEY;
+          if (!apiKey) {
+            sendJson(res, 503, {
+              success: false,
+              fallback: true,
+              error: 'GEMINI_API_KEY not configured'
             });
             return;
           }
@@ -185,11 +241,9 @@ const server = http.createServer((req, res) => {
               systemInstruction: systemInstruction || 'Jesteś Ekotone – żywym bytem biomechanicznym w kosmicznym universum 3D.'
             }
           });
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: true, text: response.text }));
+          sendJson(res, 200, { success: true, text: response.text });
         } catch (err) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, fallback: true, error: err.message }));
+          sendJson(res, 502, { success: false, fallback: true, error: err.message });
         }
       });
       return;
@@ -197,6 +251,12 @@ const server = http.createServer((req, res) => {
 
     // Endpoint dedykowany dla wyspecjalizowanych subagentów (Scout, Synthesizer, Choreographer, Sentinel)
     if (pathname === '/api/gemini/agent' && req.method === 'POST') {
+      const rl = checkApiRateLimit(req);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, { success: false, error: 'Zbyt wiele zapytań agenta AI. Spróbuj ponownie za chwilę.' });
+        return;
+      }
       readJsonBody(req).then(async (data) => {
         try {
           if (data?.__tooLarge) {
@@ -204,18 +264,25 @@ const server = http.createServer((req, res) => {
             return;
           }
           const { agentRole, taskPrompt, contextData } = data || {};
-          const apiKey = process.env.GEMINI_API_KEY;
-          const publicBlocked = getPublicReleaseMode() && !isOwnerAuthenticatedReq(req);
-          if (publicBlocked || !apiKey) {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({
+          const requireAuth = getPublicReleaseMode() || process.env.REQUIRE_AUTH_FOR_AI !== 'false';
+          const authBlocked = requireAuth && !isOwnerAuthenticatedReq(req);
+          if (authBlocked) {
+            sendJson(res, 403, {
               success: false,
               fallback: true,
               agentRole,
-              output: publicBlocked
-                ? 'Public Demo Edition: endpoint agenta AI jest zablokowany.'
-                : `[Lokalny agent ${agentRole || 'scout'}]: Wykonano autonomicznie zadanie dla: ${taskPrompt || 'bez nazwy'}.`
-            }));
+              error: 'Endpoint agenta AI wymaga autoryzacji właściciela.'
+            });
+            return;
+          }
+          const apiKey = process.env.GEMINI_API_KEY;
+          if (!apiKey) {
+            sendJson(res, 503, {
+              success: false,
+              fallback: true,
+              agentRole,
+              error: 'GEMINI_API_KEY not configured'
+            });
             return;
           }
           const { GoogleGenAI } = require('@google/genai');
@@ -239,11 +306,9 @@ const server = http.createServer((req, res) => {
             contents: fullPrompt,
             config: { systemInstruction: sys }
           });
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: true, agentRole, output: response.text }));
+          sendJson(res, 200, { success: true, agentRole, output: response.text });
         } catch (err) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, fallback: true, error: err.message }));
+          sendJson(res, 502, { success: false, fallback: true, error: err.message });
         }
       });
       return;
@@ -251,6 +316,12 @@ const server = http.createServer((req, res) => {
 
     // Bezpieczne proxy przeglądarki (Ekotone Web Browser Fetch — wyłączone w publicznym trybie demo)
     if (pathname === '/api/browser/fetch' && req.method === 'POST') {
+      const rl = checkApiRateLimit(req);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, { success: false, error: 'Zbyt wiele żądań proxy. Spróbuj ponownie za chwilę.' });
+        return;
+      }
       readJsonBody(req, 16 * 1024).then(async (data) => {
         try {
           if (getPublicReleaseMode() && !isOwnerAuthenticatedReq(req)) {
@@ -285,34 +356,16 @@ const server = http.createServer((req, res) => {
             return;
           }
 
-          // Bezpieczeństwo: blokada localhost, metadanych chmury, adresów prywatnych oraz DNS rebinding (SSRF guard)
-          if (await isBlockedResolvedHost(targetUrl.hostname)) {
-            sendJson(res, 403, { success: false, error: 'Dostęp do sieci wewnętrznych i localhost jest zablokowany' });
-            return;
-          }
-
-          const fetchModule = globalThis.fetch ? globalThis.fetch : null;
-          if (!fetchModule) {
-            sendJson(res, 500, { success: false, error: 'Runtime fetch jest niedostępny' });
-            return;
-          }
-
-          const safeFetchUrl = new URL(`${targetUrl.pathname}${targetUrl.search}`, `${targetUrl.protocol}//${targetUrl.host}`);
-          const webRes = await fetchModule(safeFetchUrl.href, {
+          const fetchRes = await safeExternalFetch(targetUrl, {
             headers: {
               'User-Agent': 'Mozilla/5.0 (compatible; EkotoneWebScout/2.0)',
               'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
             },
-            redirect: 'manual',
-            signal: AbortSignal.timeout(8000)
+            timeoutMs: 8000,
+            maxBytes: 512 * 1024
           });
 
-          if (webRes.status >= 300 && webRes.status < 400) {
-            sendJson(res, 403, { success: false, error: 'Przekierowania HTTP są zablokowane ze względów bezpieczeństwa.' });
-            return;
-          }
-
-          const rawHtml = (await webRes.text()).slice(0, 512 * 1024);
+          const rawHtml = fetchRes.text;
 
           // Ekstrakcja tytułu i oczyszczonego tekstu w czasie liniowym O(n) bez podatności ReDoS
           const title = extractHtmlTitleLinear(rawHtml, targetUrl.hostname);
@@ -321,19 +374,20 @@ const server = http.createServer((req, res) => {
             .trim()
             .slice(0, 15000); // do 15k znaków najważniejszej treści
 
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
+          sendJson(res, 200, {
             success: true,
-            url: safeFetchUrl.href,
+            url: fetchRes.url,
             title,
-            status: webRes.status,
-            contentType: webRes.headers.get('content-type') || 'text/html',
-            textContent: sanitizedText,
-            rawHtmlSnippet: rawHtml.slice(0, 5000)
-          }));
+            status: fetchRes.status,
+            contentType: fetchRes.contentType,
+            textContent: sanitizedText
+          });
         } catch (err) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: `Błąd pobierania strony: ${err.message}` }));
+          if (err?.statusCode === 400 || err?.statusCode === 403) {
+            sendJson(res, err.statusCode, { success: false, error: err.message });
+            return;
+          }
+          sendJson(res, 502, { success: false, error: `Błąd pobierania strony: ${err.message}` });
         }
       });
       return;
@@ -341,23 +395,36 @@ const server = http.createServer((req, res) => {
 
     // Analiza i ekstrakcja wiedzy z pobranej strony dla Ekotone (AI Knowledge Extraction)
     if (pathname === '/api/browser/extract' && req.method === 'POST') {
+      const rl = checkApiRateLimit(req);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, { success: false, error: 'Zbyt wiele zapytań ekstrakcji AI. Spróbuj ponownie za chwilę.' });
+        return;
+      }
       readJsonBody(req).then(async (data) => {
         try {
           if (data?.__tooLarge) {
             sendJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
             return;
           }
-          const { url, title, textContent, userQuestion } = data || {};
-          const apiKey = process.env.GEMINI_API_KEY;
-          const publicBlocked = getPublicReleaseMode() && !isOwnerAuthenticatedReq(req);
-          if (publicBlocked || !apiKey) {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({
+          const requireAuth = getPublicReleaseMode() || process.env.REQUIRE_AUTH_FOR_AI !== 'false';
+          const authBlocked = requireAuth && !isOwnerAuthenticatedReq(req);
+          if (authBlocked) {
+            sendJson(res, 403, {
               success: false,
               fallback: true,
-              summary: `[Tryb publiczny]: Strona ${title || url} została odczytana w trybie demo.`,
-              facts: [publicBlocked ? 'Endpoint ekstrakcji AI wyłączony w edycji publicznej' : 'Brak klucza API w konfiguracji serwera']
-            }));
+              error: 'Endpoint ekstrakcji AI wymaga autoryzacji właściciela.'
+            });
+            return;
+          }
+          const { url, title, textContent, userQuestion } = data || {};
+          const apiKey = process.env.GEMINI_API_KEY;
+          if (!apiKey) {
+            sendJson(res, 503, {
+              success: false,
+              fallback: true,
+              error: 'GEMINI_API_KEY not configured'
+            });
             return;
           }
           const { GoogleGenAI } = require('@google/genai');
@@ -382,11 +449,9 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
             }
           });
 
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: true, extraction: response.text }));
+          sendJson(res, 200, { success: true, extraction: response.text });
         } catch (err) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: err.message }));
+          sendJson(res, 502, { success: false, error: err.message });
         }
       });
       return;
@@ -407,8 +472,7 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
           }
 
           if (!query || query.length > 120) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Podaj hasło od 1 do 120 znaków.' }));
+            sendJson(res, 400, { success: false, error: 'Podaj hasło od 1 do 120 znaków.' });
             return;
           }
 
@@ -481,18 +545,30 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
             } catch {}
           }
 
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
+          sendJson(res, 200, {
             success: Boolean(encyclopedia || dictionary),
             query,
             encyclopedia,
             dictionary
-          }));
+          });
         } catch (err) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, offline: true, error: err.message }));
+          sendJson(res, 200, { success: false, offline: true, error: err.message });
         }
       })();
+      return;
+    }
+
+    // === SYSTEM ZAMÓWIEŃ, PRZELEWÓW, LICENCJI I POBIERAŃ (/api/commerce/*) ===
+    if (
+      handleCommerceRequest(req, res, parsedUrl, {
+        checkApiRateLimit,
+        readJsonBody,
+        sendJson,
+        isOwnerAuthenticatedReq,
+        getAuthenticatedCustomerEmail,
+        issueCustomerSessionToken
+      })
+    ) {
       return;
     }
 
@@ -500,8 +576,28 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
       pathname = '/index.html';
     }
 
+    // Fail-closed: never fall back to __dirname when production build (dist/) is missing
+    if (!fs.existsSync(ROOT_DIR) || !fs.existsSync(path.join(ROOT_DIR, 'index.html'))) {
+      res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end('Service Unavailable: production build (dist/) missing.');
+      return;
+    }
+
+    if (pathname.includes('\0')) {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Bad Request');
+      return;
+    }
+
+    const rawSegments = pathname.split('/').filter(Boolean);
+    if (rawSegments.some((seg) => seg === '..' || seg.includes('\\') || (seg.startsWith('.') && seg !== '.well-known'))) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Forbidden');
+      return;
+    }
+
     // Prevent directory traversal via strict segment filtering + realpath containment
-    let safeSegments = pathname.split('/').filter((seg) => seg && seg !== '.' && seg !== '..' && !seg.includes('\\'));
+    let safeSegments = rawSegments.filter((seg) => seg !== '.');
     if (safeSegments[0] === 'Ekoton-') {
       safeSegments.shift();
     }

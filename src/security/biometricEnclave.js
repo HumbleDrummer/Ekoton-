@@ -11,7 +11,9 @@ export class BiometricEnclave {
   constructor() {
     this.isWebAuthnAvailable = false;
     this.hasRegisteredPasskey = false;
+    /** @type {string | null} */
     this.credentialId = null;
+    /** @type {Set<(enclave: BiometricEnclave) => void>} */
     this.listeners = new Set();
 
     this.checkAvailability();
@@ -51,6 +53,7 @@ export class BiometricEnclave {
     const userId = new Uint8Array(16);
     cryptoApi.getRandomValues(userId);
 
+    /** @type {PublicKeyCredentialCreationOptions} */
     const publicKeyCredentialCreationOptions = {
       challenge,
       rp: {
@@ -96,7 +99,8 @@ export class BiometricEnclave {
         return { success: true };
       }
     } catch (err) {
-      return { success: false, reason: `Błąd rejestracji biometrii: ${err.message}` };
+      const msg = err instanceof Error ? err.message : String(err);
+      return { success: false, reason: `Błąd rejestracji biometrii: ${msg}` };
     }
 
     return { success: false, reason: 'Rejestracja przerwana.' };
@@ -112,6 +116,7 @@ export class BiometricEnclave {
     const challenge = new Uint8Array(32);
     cryptoApi.getRandomValues(challenge);
 
+    /** @type {PublicKeyCredentialRequestOptions} */
     const publicKeyCredentialRequestOptions = {
       challenge,
       timeout: 60000,
@@ -147,7 +152,8 @@ export class BiometricEnclave {
         return { success: true };
       }
     } catch (err) {
-      return { success: false, reason: `Weryfikacja biometryczna anulowana lub nieudana: ${err.message}` };
+      const msg = err instanceof Error ? err.message : String(err);
+      return { success: false, reason: `Weryfikacja biometryczna anulowana lub nieudana: ${msg}` };
     }
 
     return { success: false, reason: 'Brak danych uwierzytelniających.' };
@@ -159,6 +165,7 @@ export class BiometricEnclave {
     });
   }
 
+  /** @param {(enclave: BiometricEnclave) => void} fn */
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

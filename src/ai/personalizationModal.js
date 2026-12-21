@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Okno Personalizacji Użytkownika dla Bytu Ekotone (Personalization Window)
 // Kompleksowe centrum sterowania wszystkimi aspektami Ekotone:
 // Osobowość AI, Neuro-Głos, Wygląd i Futro 3D, Fizyka i GPU, Środowisko/HUD oraz Prywatność/Znak.

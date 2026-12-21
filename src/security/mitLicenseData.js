@@ -41,6 +41,7 @@ export const MIT_LICENSE_YEAR = LICENSE_YEAR;
 export const MIT_COSIGN_PROTOCOL = LICENSE_COSIGN_PROTOCOL;
 export const MIT_LICENSE_TEXT = LICENSE_TEXT;
 
+/** @type {string | null} */
 let cachedLicenseDigest = null;
 
 export async function getLicenseSha256() {

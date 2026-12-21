@@ -5,12 +5,17 @@ import { createRequire } from 'module';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const require = createRequire(import.meta.url);
+require('./envLoader.cjs').loadLocalEnvFiles();
 const releaseAuth = require('./releaseAuthCore.cjs');
+const { handleCommerceRequest } = require('./commerceRouter.cjs');
 const {
   ALLOWED_PROXY_PORTS: ALLOWED_VITE_PROXY_PORTS,
   applySecurityHeaders,
   checkAuthRateLimit: checkViteAuthRateLimit,
-  isBlockedResolvedHost,
+  checkApiRateLimit: checkViteApiRateLimit,
+  isTrustedLocalRequest,
+  parseAllowedHosts,
+  safeExternalFetch,
   stripBlockedHtmlBlocks,
   extractHtmlTitleLinear,
   readJsonBody: readViteJsonBody,
@@ -23,6 +28,25 @@ function geminiDevApiPlugin() {
     configureServer(server: any) {
       server.middlewares.use((_req: any, res: any, next: any) => {
         applySecurityHeaders(res);
+        next();
+      });
+
+      server.middlewares.use((req: any, res: any, next: any) => {
+        try {
+          const parsedUrl = new URL(String(req.url || '/'), 'http://localhost');
+          if (
+            handleCommerceRequest(req, res, parsedUrl, {
+              checkApiRateLimit: checkViteApiRateLimit,
+              readJsonBody: readViteJsonBody,
+              sendJson: sendViteJson,
+              isOwnerAuthenticatedReq: releaseAuth.isOwnerAuthenticatedReq,
+              getAuthenticatedCustomerEmail: releaseAuth.getAuthenticatedCustomerEmail,
+              issueCustomerSessionToken: releaseAuth.issueCustomerSessionToken
+            })
+          ) {
+            return;
+          }
+        } catch {}
         next();
       });
 
@@ -46,12 +70,18 @@ function geminiDevApiPlugin() {
           sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
           return;
         }
-        const claimed = releaseAuth.claimFirstRunSecret(data.secret);
+        const claimed = releaseAuth.claimFirstRunSecret(data.secret, {
+          isLocalRequest: isTrustedLocalRequest(req)
+        });
         if (!claimed.ok) {
-          sendViteJson(res, 400, { success: false, error: claimed.reason });
+          sendViteJson(res, claimed.statusCode || 403, { success: false, error: claimed.reason });
           return;
         }
         const session = releaseAuth.issueOwnerBearerToken('scrypt_claim');
+        if (!session.ok) {
+          sendViteJson(res, session.statusCode || 503, { success: false, error: session.error });
+          return;
+        }
         sendViteJson(res, 200, { success: true, ...session, ...releaseAuth.getReleaseStatus(req), ownerAuthenticated: true });
       });
 
@@ -77,6 +107,10 @@ function geminiDevApiPlugin() {
           return;
         }
         const session = releaseAuth.issueOwnerBearerToken(verified.mode);
+        if (!session.ok) {
+          sendViteJson(res, session.statusCode || 503, { success: false, error: session.error });
+          return;
+        }
         sendViteJson(res, 200, { success: true, ...session, ...releaseAuth.getReleaseStatus(req), ownerAuthenticated: true });
       });
 
@@ -104,6 +138,10 @@ function geminiDevApiPlugin() {
           return;
         }
         const signed = releaseAuth.signReleaseManifestPayload(data);
+        if (!signed.ok) {
+          sendViteJson(res, signed.statusCode || 503, { success: false, error: signed.error });
+          return;
+        }
         sendViteJson(res, 200, { success: true, ...signed });
       });
 
@@ -112,20 +150,34 @@ function geminiDevApiPlugin() {
           sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
+        const rl = checkViteApiRateLimit(req);
+        if (!rl.allowed) {
+          res.setHeader('Retry-After', String(rl.retryAfterSec));
+          sendViteJson(res, 429, { success: false, error: 'Zbyt wiele zapytań AI. Spróbuj ponownie za chwilę.' });
+          return;
+        }
         try {
           const data = await readViteJsonBody(req);
           if (data?.__tooLarge) {
             sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
             return;
           }
-          const { message, systemInstruction, history } = data || {};
-          const apiKey = process.env.GEMINI_API_KEY;
-          const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
-          if (publicBlocked || !apiKey) {
-            sendViteJson(res, 200, {
+          const requireAuth = releaseAuth.getPublicReleaseMode() || process.env.REQUIRE_AUTH_FOR_AI !== 'false';
+          if (requireAuth && !releaseAuth.isOwnerAuthenticatedReq(req)) {
+            sendViteJson(res, 403, {
               success: false,
               fallback: true,
-              error: publicBlocked ? 'Public Demo Edition: endpoint AI zablokowany' : 'GEMINI_API_KEY not configured'
+              error: 'Endpoint AI wymaga autoryzacji właściciela.'
+            });
+            return;
+          }
+          const { message, systemInstruction, history } = data || {};
+          const apiKey = process.env.GEMINI_API_KEY;
+          if (!apiKey) {
+            sendViteJson(res, 503, {
+              success: false,
+              fallback: true,
+              error: 'GEMINI_API_KEY not configured'
             });
             return;
           }
@@ -184,6 +236,12 @@ function geminiDevApiPlugin() {
           sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
+        const rl = checkViteApiRateLimit(req);
+        if (!rl.allowed) {
+          res.setHeader('Retry-After', String(rl.retryAfterSec));
+          sendViteJson(res, 429, { success: false, error: 'Zbyt wiele zapytań agenta AI. Spróbuj ponownie za chwilę.' });
+          return;
+        }
         try {
           const data = await readViteJsonBody(req);
           if (data?.__tooLarge) {
@@ -191,16 +249,23 @@ function geminiDevApiPlugin() {
             return;
           }
           const { agentRole, taskPrompt, contextData } = data || {};
-          const apiKey = process.env.GEMINI_API_KEY;
-          const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
-          if (publicBlocked || !apiKey) {
-            sendViteJson(res, 200, {
-              success: !publicBlocked,
+          const requireAuth = releaseAuth.getPublicReleaseMode() || process.env.REQUIRE_AUTH_FOR_AI !== 'false';
+          if (requireAuth && !releaseAuth.isOwnerAuthenticatedReq(req)) {
+            sendViteJson(res, 403, {
+              success: false,
               fallback: true,
               agentRole,
-              output: publicBlocked
-                ? 'Public Demo Edition: endpoint agenta AI jest zablokowany.'
-                : `[Lokalny agent ${agentRole || 'scout'}]: Wykonano autonomicznie zadanie dla: ${taskPrompt || 'bez nazwy'}.`
+              error: 'Endpoint agenta AI wymaga autoryzacji właściciela.'
+            });
+            return;
+          }
+          const apiKey = process.env.GEMINI_API_KEY;
+          if (!apiKey) {
+            sendViteJson(res, 503, {
+              success: false,
+              fallback: true,
+              agentRole,
+              error: 'GEMINI_API_KEY not configured'
             });
             return;
           }
@@ -234,6 +299,12 @@ function geminiDevApiPlugin() {
       server.middlewares.use('/api/browser/fetch', async (req: any, res: any) => {
         if (req.method !== 'POST') {
           sendViteJson(res, 405, { error: 'Method Not Allowed' });
+          return;
+        }
+        const rl = checkViteApiRateLimit(req);
+        if (!rl.allowed) {
+          res.setHeader('Retry-After', String(rl.retryAfterSec));
+          sendViteJson(res, 429, { success: false, error: 'Zbyt wiele żądań proxy. Spróbuj ponownie za chwilę.' });
           return;
         }
         try {
@@ -270,27 +341,16 @@ function geminiDevApiPlugin() {
             return;
           }
 
-          if (await isBlockedResolvedHost(targetUrl.hostname)) {
-            sendViteJson(res, 403, { success: false, error: 'Dostęp do sieci wewnętrznych i localhost jest zablokowany' });
-            return;
-          }
-
-          const safeFetchUrl = new URL(`${targetUrl.pathname}${targetUrl.search}`, `${targetUrl.protocol}//${targetUrl.host}`);
-          const webRes = await fetch(safeFetchUrl.href, {
+          const fetchRes = await safeExternalFetch(targetUrl, {
             headers: {
               'User-Agent': 'Mozilla/5.0 (compatible; EkotoneWebScout/2.0)',
               'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
             },
-            redirect: 'manual',
-            signal: AbortSignal.timeout(8000)
+            timeoutMs: 8000,
+            maxBytes: 512 * 1024
           });
 
-          if (webRes.status >= 300 && webRes.status < 400) {
-            sendViteJson(res, 403, { success: false, error: 'Przekierowania HTTP są zablokowane ze względów bezpieczeństwa.' });
-            return;
-          }
-
-          const rawHtml = (await webRes.text()).slice(0, 512 * 1024);
+          const rawHtml = fetchRes.text;
           const title = extractHtmlTitleLinear(rawHtml, targetUrl.hostname);
           const sanitizedText = stripBlockedHtmlBlocks(rawHtml)
             .replace(/\s+/g, ' ')
@@ -299,14 +359,17 @@ function geminiDevApiPlugin() {
 
           sendViteJson(res, 200, {
             success: true,
-            url: safeFetchUrl.href,
+            url: fetchRes.url,
             title,
-            status: webRes.status,
-            contentType: webRes.headers.get('content-type') || 'text/html',
-            textContent: sanitizedText,
-            rawHtmlSnippet: rawHtml.slice(0, 5000)
+            status: fetchRes.status,
+            contentType: fetchRes.contentType,
+            textContent: sanitizedText
           });
         } catch (err: any) {
+          if (err?.statusCode === 400 || err?.statusCode === 403) {
+            sendViteJson(res, err.statusCode, { success: false, error: err.message });
+            return;
+          }
           sendViteJson(res, 200, { success: false, error: `Błąd pobierania strony: ${err?.message || 'Error'}` });
         }
       });
@@ -316,21 +379,34 @@ function geminiDevApiPlugin() {
           sendViteJson(res, 405, { error: 'Method Not Allowed' });
           return;
         }
+        const rl = checkViteApiRateLimit(req);
+        if (!rl.allowed) {
+          res.setHeader('Retry-After', String(rl.retryAfterSec));
+          sendViteJson(res, 429, { success: false, error: 'Zbyt wiele zapytań ekstrakcji AI. Spróbuj ponownie za chwilę.' });
+          return;
+        }
         try {
           const data = await readViteJsonBody(req);
           if (data?.__tooLarge) {
             sendViteJson(res, 413, { success: false, error: 'Żądanie jest zbyt duże.' });
             return;
           }
+          const requireAuth = releaseAuth.getPublicReleaseMode() || process.env.REQUIRE_AUTH_FOR_AI !== 'false';
+          if (requireAuth && !releaseAuth.isOwnerAuthenticatedReq(req)) {
+            sendViteJson(res, 403, {
+              success: false,
+              fallback: true,
+              error: 'Endpoint ekstrakcji AI wymaga autoryzacji właściciela.'
+            });
+            return;
+          }
           const { url, title, textContent, userQuestion } = data || {};
           const apiKey = process.env.GEMINI_API_KEY;
-          const publicBlocked = releaseAuth.getPublicReleaseMode() && !releaseAuth.isOwnerAuthenticatedReq(req);
-          if (publicBlocked || !apiKey) {
-            sendViteJson(res, 200, {
-              success: !publicBlocked,
+          if (!apiKey) {
+            sendViteJson(res, 503, {
+              success: false,
               fallback: true,
-              summary: `[Tryb publiczny]: Strona ${title || url} została odczytana w trybie demo.`,
-              facts: [publicBlocked ? 'Endpoint ekstrakcji AI wyłączony w edycji publicznej' : 'Dostęp offline lub brak klucza API w konfiguracji serwera']
+              error: 'GEMINI_API_KEY not configured'
             });
             return;
           }
@@ -468,8 +544,12 @@ Odpowiedz zwięźle w języku polskim. Wypisz najpierw 1-2 zdaniowe podsumowanie
 const rawBasePath = process.env.VITE_BASE_PATH || '/';
 const normalizedBasePath = rawBasePath.endsWith('/') ? rawBasePath : `${rawBasePath}/`;
 
-export default defineConfig({
-  base: normalizedBasePath,
+export default defineConfig(({ mode }) => {
+  require('./envLoader.cjs').loadLocalEnvFiles({ mode });
+  const modeBasePath = process.env.VITE_BASE_PATH || normalizedBasePath;
+  const modeNormalizedBasePath = modeBasePath.endsWith('/') ? modeBasePath : `${modeBasePath}/`;
+  return {
+  base: modeNormalizedBasePath,
   define: {
     __EKOTONE_SINGLE_FEATURE_DEMO__: JSON.stringify(
       process.env.SINGLE_FEATURE_DEMO !== 'false' && process.env.PUBLIC_RELEASE_MODE !== 'false'
@@ -582,7 +662,7 @@ export default defineConfig({
         ]
       },
       devOptions: {
-        enabled: true,
+        enabled: false,
         type: 'module'
       }
     })
@@ -591,7 +671,7 @@ export default defineConfig({
     port: 3000,
     host: '0.0.0.0',
     hmr: false,
-    allowedHosts: true,
+    allowedHosts: parseAllowedHosts(process.env.VITE_ALLOWED_HOSTS),
   },
   build: {
     chunkSizeWarningLimit: 900,
@@ -613,4 +693,5 @@ export default defineConfig({
       },
     },
   },
+};
 });

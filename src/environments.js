@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 import * as THREE from 'three';
 import { arLightingUtility } from './ai/arLightingUtility.js';
 

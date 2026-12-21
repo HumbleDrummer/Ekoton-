@@ -3,6 +3,10 @@
 
 import { voiceEngine } from './voiceEngine.js';
 
+/**
+ * @param {HTMLCanvasElement | null} canvas
+ * @param {{ mode?: 'strip' | 'field' }} [options]
+ */
 export function createHUDConfidenceParticles(canvas, options = {}) {
   if (!canvas || typeof window === 'undefined') {
     return { destroy: () => {} };
@@ -18,6 +22,7 @@ export function createHUDConfidenceParticles(canvas, options = {}) {
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let isReducedMotion = reducedMotionQuery.matches;
 
+  /** @type {Array<{ nx: number; ny: number; phase: number; speed: number; baseRadius: number; hueMix: number }>} */
   const particles = [];
   for (let i = 0; i < particleCount; i++) {
     particles.push({
@@ -51,12 +56,14 @@ export function createHUDConfidenceParticles(canvas, options = {}) {
 
   resize();
 
+  /** @type {ResizeObserver | null} */
   let resizeObserver = null;
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => resize());
     resizeObserver.observe(canvas);
   }
 
+  /** @param {MediaQueryListEvent} e */
   const onMotionChange = (e) => {
     isReducedMotion = e.matches;
   };
@@ -64,6 +71,7 @@ export function createHUDConfidenceParticles(canvas, options = {}) {
     reducedMotionQuery.addEventListener('change', onMotionChange);
   }
 
+  /** @param {number} now */
   const drawFrame = (now) => {
     if (destroyed) return;
     rafId = requestAnimationFrame(drawFrame);

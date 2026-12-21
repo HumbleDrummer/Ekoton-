@@ -1,0 +1,126 @@
+/**
+ * Minimal ambient module declarations for `three` (since `@types/three` is not installed).
+ * Scoped strictly to the modules actually imported by Ekotone.
+ */
+declare module 'three' {
+  const THREE: any;
+  export default THREE;
+  export const Vector2: any;
+  export const Vector3: any;
+  export const Vector4: any;
+  export const Matrix4: any;
+  export const Quaternion: any;
+  export const Euler: any;
+  export const Color: any;
+  export const Group: any;
+  export const Scene: any;
+  export const Mesh: any;
+  export const InstancedMesh: any;
+  export const Line: any;
+  export const LineLoop: any;
+  export const Points: any;
+  export const Object3D: any;
+  export const BufferGeometry: any;
+  export const InstancedBufferGeometry: any;
+  export const BufferAttribute: any;
+  export const Float32BufferAttribute: any;
+  export const InstancedBufferAttribute: any;
+  export const SphereGeometry: any;
+  export const BoxGeometry: any;
+  export const PlaneGeometry: any;
+  export const CircleGeometry: any;
+  export const RingGeometry: any;
+  export const CylinderGeometry: any;
+  export const ConeGeometry: any;
+  export const TorusGeometry: any;
+  export const IcosahedronGeometry: any;
+  export const OctahedronGeometry: any;
+  export const CapsuleGeometry: any;
+  export const TubeGeometry: any;
+  export const CatmullRomCurve3: any;
+  export const ShaderMaterial: any;
+  export const MeshBasicMaterial: any;
+  export const MeshStandardMaterial: any;
+  export const MeshPhysicalMaterial: any;
+  export const MeshLambertMaterial: any;
+  export const MeshPhongMaterial: any;
+  export const LineBasicMaterial: any;
+  export const PointsMaterial: any;
+  export const SpriteMaterial: any;
+  export const Sprite: any;
+  export const CanvasTexture: any;
+  export const Texture: any;
+  export const DataTexture: any;
+  export const CubeTexture: any;
+  export const WebGLRenderer: any;
+  export const PerspectiveCamera: any;
+  export const OrthographicCamera: any;
+  export const DirectionalLight: any;
+  export const PointLight: any;
+  export const HemisphereLight: any;
+  export const AmbientLight: any;
+  export const SpotLight: any;
+  export const Fog: any;
+  export const FogExp2: any;
+  export const Raycaster: any;
+  export const Plane: any;
+  export const Clock: any;
+  export const MathUtils: any;
+  export const AdditiveBlending: any;
+  export const NormalBlending: any;
+  export const FrontSide: any;
+  export const BackSide: any;
+  export const DoubleSide: any;
+  export const ACESFilmicToneMapping: any;
+  export const SRGBColorSpace: any;
+  export const LinearFilter: any;
+  export const NearestFilter: any;
+  export const RepeatWrapping: any;
+  export const ClampToEdgeWrapping: any;
+  export const FloatType: any;
+  export const HalfFloatType: any;
+  export const RGBAFormat: any;
+  export const PCFSoftShadowMap: any;
+  export const PMREMGenerator: any;
+  export const Sphere: any;
+  export const Box3: any;
+  export const Shape: any;
+  export const ExtrudeGeometry: any;
+  export const LatheGeometry: any;
+  export const DodecahedronGeometry: any;
+  export const WebGLRenderTarget: any;
+  export const EquirectangularReflectionMapping: any;
+  export const NoToneMapping: any;
+  export const LinearSRGBColorSpace: any;
+  export const UnsignedByteType: any;
+  export const DynamicDrawUsage: any;
+  export const StaticDrawUsage: any;
+  export const VertexColors: any;
+  export const MultiplyBlending: any;
+  export const NoColorSpace: any;
+  export const MirroredRepeatWrapping: any;
+  export const RedFormat: any;
+  export const RGFormat: any;
+  export const Canvas: any;
+  export const Spherical: any;
+  export const Cylindrical: any;
+  export const Frustum: any;
+  export const Matrix3: any;
+  export const Ray: any;
+  export const Triangle: any;
+  export const EventDispatcher: any;
+  export const Loader: any;
+  export const TextureLoader: any;
+  export const AudioListener: any;
+  export const PositionalAudio: any;
+  export const WebGLCubeRenderTarget: any;
+  export const CubeCamera: any;
+}
+
+declare module 'three/examples/jsm/controls/OrbitControls.js' {
+  export const OrbitControls: any;
+}
+
+declare module 'three/examples/jsm/misc/GPUComputationRenderer.js' {
+  export const GPUComputationRenderer: any;
+}

@@ -21,9 +21,11 @@ for secret_file in ".env" ".env.local" "OWNER_GUIDE.local.md"; do
   fi
 done
 
-# Sprawdź czy w kodzie źródłowym nie ma twardo wpisanych kluczy API Gemini/Google
-if grep -rnE "AIzaSy[0-9A-Za-z_-]{20,}" src/ server.js vite.config.ts index.html 2>/dev/null; then
-  echo "BŁĄD: Wykryto potencjalny klucz API w kodzie źródłowym! Usuń go przed publikacją."
+# Skan sekretów (klucze API, tokeny, klucze prywatne) przez scripts/check-secrets.mjs
+if [ -f "scripts/check-secrets.mjs" ]; then
+  node scripts/check-secrets.mjs
+else
+  echo "BŁĄD: Brak skryptu scripts/check-secrets.mjs!"
   exit 1
 fi
 
@@ -34,7 +36,7 @@ npm test
 echo "=== 3/5 Testowy Build Produkcyjny (Edycja Publiczna) ==="
 PUBLIC_RELEASE_MODE=true npm run build
 
-echo "=== 4/5 Inicjalizacja Git i Bezpieczne Zatwierdzenie (Commit) ==="
+echo "=== 4/5 Weryfikacja Staged Files (bez git add -A) ==="
 if [ ! -d ".git" ]; then
   git init -b main
 fi
@@ -42,19 +44,19 @@ fi
 # Usuń z indeksu ewentualne pliki prywatne gdyby kiedykolwiek zostały dodane
 git rm --cached --ignore-unmatch .env .env.local OWNER_GUIDE.local.md >/dev/null 2>&1 || true
 
-git add -A
+# Nie używaj `git add -A`: wymagaj wcześniejszego jawnego `git add <plik...>` przez właściciela
+if git diff --cached --quiet; then
+  echo "INFO: Brak jawnie dodanych (staged) plików. Użyj ręcznie: git add <pliki> przed publikacją (skrypt nie wykonuje git add -A)."
+  exit 0
+fi
 
 # Podwójna weryfikacja zawartości staged przed commitem
-if git diff --cached --name-only | grep -E "^(\.env|\.env\.local|OWNER_GUIDE\.local\.md)$"; then
-  echo "BŁĄD KRYTYCZNY: Plik prywatny trafił do staged files! Przerywam."
+if git diff --cached --name-only | grep -E "^(\.env(\..+)?|OWNER_GUIDE\.local\.md|.*\.(pem|key|p12|pfx)|id_rsa.*)$" | grep -v "^\.env\.example$"; then
+  echo "BŁĄD KRYTYCZNY: Plik prywatny lub klucz trafił do staged files! Przerywam."
   exit 1
 fi
 
-if ! git diff --cached --quiet; then
-  git commit -m "chore: prepare public Ekotone 3D release (CI, Pages, UI & Voice)"
-else
-  echo "Brak nowych zmian do zatwierdzenia w Git."
-fi
+git commit -m "chore: prepare public Ekotone 3D release (CI, Pages, UI & Voice)"
 
 echo "=== 5/5 Wysyłka na GitHub ==="
 if [ -n "$REMOTE_URL" ]; then

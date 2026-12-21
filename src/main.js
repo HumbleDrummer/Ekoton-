@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createBlobCreature } from './blobCreature.js';
@@ -74,6 +75,38 @@ const urlSearchParams = new URLSearchParams(window.location.search);
 const forceWebGL = urlSearchParams.get('gpuFur') === '0' || urlSearchParams.get('mode') === 'webgl';
 const initialGpuFur = !forceWebGL;
 
+let _commercePortalModPromise = null;
+function openCommercePortalLazy(opts) {
+  if (!_commercePortalModPromise) {
+    _commercePortalModPromise = import('./shop/commercePortalModal.js').catch((err) => {
+      _commercePortalModPromise = null;
+      throw err;
+    });
+  }
+  _commercePortalModPromise.then((mod) => mod.createCommercePortalModal(opts)).catch((err) => {
+    console.warn('Nie udało się otworzyć portalu licencji:', err);
+  });
+}
+
+function isDirectOwnerSetupUrl() {
+  const sp = new URLSearchParams(window.location.search);
+  const h = String(window.location.hash || '').toLowerCase();
+  return sp.get('setup') === 'owner' || sp.get('owner') === '1' || h === '#owner-setup' || h === '#owner';
+}
+
+let _directOwnerBootTriggered = false;
+if (isDirectOwnerSetupUrl()) {
+  _directOwnerBootTriggered = true;
+  if (!document.getElementById('ekotone-commerce-portal-modal')) {
+    openCommercePortalLazy({ initialTab: 'owner_setup' });
+  }
+}
+window.addEventListener('hashchange', () => {
+  if (isDirectOwnerSetupUrl() && !document.getElementById('ekotone-commerce-portal-modal')) {
+    openCommercePortalLazy({ initialTab: 'owner_setup' });
+  }
+});
+
 // Initial state from our Sakura Mochi preset + Studio environment (WebGPU Fur mode by default, WebGL fallback / toggleable)
 const simState = {
   ...FUR_PRESETS[0],
@@ -91,11 +124,41 @@ const simState = {
 };
 
 // 1. Initialize WebGL2 Renderer with alpha: true so the soft CSS radial studio or AR camera backdrop shines through
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  powerPreference: 'high-performance',
-  alpha: true
-});
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance',
+    alpha: true
+  });
+} catch {
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      alpha: true,
+      failIfMajorPerformanceCaveat: false
+    });
+  } catch (webglErr) {
+    document.getElementById('ekotone-boot-chip')?.remove();
+    if (container) {
+      const box = document.createElement('div');
+      box.id = 'ekotone-webgl-fallback';
+      box.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#07090e;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;text-align:center;';
+      const card = document.createElement('div');
+      card.style.cssText = 'max-width:460px;padding:20px;border-radius:14px;background:#0f172a;border:1px solid #334155;';
+      const h = document.createElement('h2');
+      h.textContent = 'WebGL niedostępny w tej przeglądarce';
+      h.style.cssText = 'margin:0 0 8px 0;font-size:17px;color:#fbbf24;';
+      const p = document.createElement('p');
+      p.textContent = 'Scena 3D Ekotone wymaga włączonej akceleracji WebGL, ale panel Licencje i EKOTONE OWNER SETUP w prawym górnym rogu działa normalnie.';
+      p.style.cssText = 'margin:0;font-size:13px;color:#cbd5e1;line-height:1.5;';
+      card.append(h, p);
+      box.appendChild(card);
+      container.appendChild(box);
+    }
+    throw webglErr;
+  }
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -572,6 +635,11 @@ const ui = createMinimalUI(uiContainer, simState, (key, value) => {
         onNotify: (msg) => {
           if (hudHint) hudHint.textContent = msg;
         }
+      });
+      break;
+    case 'openCommercePortal':
+      openCommercePortalLazy({
+        initialTab: value === 'tiers' ? 'tiers' : 'owner_setup'
       });
       break;
     case 'openStore':
@@ -1622,6 +1690,9 @@ const demoShowcase = initDemoShowcase({
   onResetCamera: () => {
     applyCameraFramingForEnvironment(simState.environment);
   },
+  onOpenCommercePortal: (tab) => {
+    openCommercePortalLazy({ initialTab: tab || 'owner_setup' });
+  },
   onCapturePostcard: () => {
     capturePostcardPNG();
   },
@@ -1687,6 +1758,7 @@ function isEventOnUIOverlay(e) {
       e.target.closest('#mobile-floating-bar') ||
       e.target.closest('#mobile-sheet-backdrop') ||
       e.target.closest('#demo-pose-dock') ||
+      e.target.closest('#demo-btn-owner-portal') ||
       e.target.closest('#demo-play-tray') ||
       e.target.closest('#demo-welcome-card') ||
       e.target.closest('#cinema-exit-pill') ||
@@ -1699,6 +1771,7 @@ function isEventOnUIOverlay(e) {
       e.target.closest('#ekotone-security-inspector-modal') ||
       e.target.closest('#ekotone-personalization-modal') ||
       e.target.closest('#ekotone-release-gate-modal') ||
+      e.target.closest('#ekotone-commerce-portal-modal') ||
       e.target.closest('#ekotone-voice-studio-modal') ||
       e.target.closest('#ekotone-quantum-lab-modal') ||
       e.target.closest('#ekotone-quantum-fur-hud') ||
@@ -2357,7 +2430,8 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.033);
   const vsModal = document.getElementById('ekotone-voice-studio-modal');
   const qlModal = document.getElementById('ekotone-quantum-lab-modal');
-  if ((vsModal && !vsModal.hidden) || (qlModal && !qlModal.hidden)) {
+  const commerceModal = document.getElementById('ekotone-commerce-portal-modal');
+  if ((vsModal && !vsModal.hidden) || (qlModal && !qlModal.hidden) || commerceModal) {
     return;
   }
   elapsedTime += dt;
@@ -2713,6 +2787,20 @@ if (singleFeatureQuantumDemo) {
       ekotoneVoiceModule.recordInteraction('tick', { amount: 1 });
     }
   }, 20000);
+}
+
+if (isDirectOwnerSetupUrl() && !_directOwnerBootTriggered && !document.getElementById('ekotone-commerce-portal-modal')) {
+  _directOwnerBootTriggered = true;
+  openCommercePortalLazy({ initialTab: 'owner_setup' });
+} else if (!_commercePortalModPromise) {
+  setTimeout(() => {
+    if (!_commercePortalModPromise) {
+      _commercePortalModPromise = import('./shop/commercePortalModal.js').catch(() => {
+        _commercePortalModPromise = null;
+        return null;
+      });
+    }
+  }, 150);
 }
 
 // Globalne skróty klawiszowe Ekotone 3D: M (menu), ? (pomoc), 1-5 (sceny), Space (salto), C (1/2 stworki), P (PNG), V/Shift+V (mowa)

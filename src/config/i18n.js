@@ -137,6 +137,8 @@ const DICTIONARY = {
     dockMore: '🎛️ Więcej ▾',
     dockLess: '🎛️ Mniej ▴',
     dockResetCam: '↺ Kamera',
+    dockOwnerPortal: '🔑 Licencje · Owner Setup',
+    navOwnerPortal: '🏛️ Licencje i Owner Setup',
     dockPlasmaOn: '⚡ Plazma: WŁ',
     dockPlasmaOff: '⚡ Plazma: WYŁ',
     dockTrickFlip: '🤸 Salto',
@@ -352,6 +354,8 @@ const DICTIONARY = {
     dockMore: '🎛️ More ▾',
     dockLess: '🎛️ Less ▴',
     dockResetCam: '↺ Camera',
+    dockOwnerPortal: '🔑 Licenses · Owner Setup',
+    navOwnerPortal: '🏛️ Licenses & Owner Setup',
     dockPlasmaOn: '⚡ Plasma: ON',
     dockPlasmaOff: '⚡ Plasma: OFF',
     dockTrickFlip: '🤸 Frontflip',
@@ -452,7 +456,9 @@ const DICTIONARY = {
   }
 };
 
+/** @type {'pl' | 'en'} */
 let currentLang = 'pl';
+/** @type {Set<(lang: 'pl' | 'en') => void>} */
 const listeners = new Set();
 
 function loadInitialLang() {
@@ -475,7 +481,9 @@ export function getLang() {
   return currentLang;
 }
 
+/** @param {string} nextLang */
 export function setLang(nextLang) {
+  /** @type {'pl' | 'en'} */
   const normalized = nextLang === 'en' ? 'en' : 'pl';
   if (currentLang === normalized) return currentLang;
   currentLang = normalized;
@@ -499,20 +507,41 @@ export function toggleLang() {
   return setLang(currentLang === 'pl' ? 'en' : 'pl');
 }
 
+/** @param {(lang: 'pl' | 'en') => void} listener */
 export function subscribeLang(listener) {
   if (typeof listener !== 'function') return () => {};
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
+/**
+ * @param {string} key
+ * @param {string | null} [langOverride]
+ * @returns {string}
+ */
 export function t(key, langOverride = null) {
+  /** @type {'pl' | 'en'} */
   const lang = langOverride === 'en' || langOverride === 'pl' ? langOverride : currentLang;
-  return DICTIONARY[lang]?.[key] ?? DICTIONARY.pl[key] ?? key;
+  /** @type {Record<string, string>} */
+  const dict = DICTIONARY[lang];
+  /** @type {Record<string, string>} */
+  const fallback = DICTIONARY.pl;
+  return dict?.[key] ?? fallback[key] ?? key;
 }
 
+/**
+ * @param {string} envId
+ * @param {string | null} [langOverride]
+ * @returns {string}
+ */
 export function getEnvDisplayName(envId, langOverride = null) {
+  /** @type {'pl' | 'en'} */
   const lang = langOverride === 'en' || langOverride === 'pl' ? langOverride : currentLang;
-  return ENV_NAMES[lang]?.[envId] || ENV_NAMES.pl[envId] || envId;
+  /** @type {Record<string, string>} */
+  const envMap = ENV_NAMES[lang];
+  /** @type {Record<string, string>} */
+  const fallback = ENV_NAMES.pl;
+  return envMap?.[envId] || fallback[envId] || envId;
 }
 
 export function getGithubSecurityMarkdownSnippet() {

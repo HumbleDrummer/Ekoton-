@@ -27,4 +27,5 @@ coverage/
 *.tmp
 debug.keystore
 .aistudio/
+.commerce-data/
 

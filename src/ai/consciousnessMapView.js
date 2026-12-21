@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Interaktywna graficzna Mapa Świadomości Ekotone (Consciousness Map Graph)
 // Łączy trzy warstwy pamięci: Doświadczenia (IndexedDB) ↔ Fakty / Encyklopedia PL ↔ Priorytety Instrukcji Systemowej.
 // Integruje się na żywo z modułem Emocjonalnego Rezonansu w VoiceEngine.

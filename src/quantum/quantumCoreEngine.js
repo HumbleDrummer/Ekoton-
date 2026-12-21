@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Ekotone Quantum Core Engine — Hard Master Architect Statevector & Stabilizer Simulator
 // Czysty moduł ESM (Node + Browser): rejestry wielokubitowe C^(2^N) (N <= 6),
 // dekoherencja T1/T2, wektory Blocha, entropia splątania oraz dekoder Surface Code MWPM.

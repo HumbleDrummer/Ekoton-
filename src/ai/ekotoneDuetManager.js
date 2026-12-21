@@ -53,13 +53,17 @@ const BUILTIN_DUETS = [
 ];
 
 export class EkotoneDuetManager {
+  /** @param {{ miniCompanion?: any; blobCreature?: any }} [options] */
   constructor(options = {}) {
+    /** @type {any} */
     this.miniCompanion = options.miniCompanion || null;
+    /** @type {any} */
     this.blobCreature = options.blobCreature || null;
     this.isPlaying = false;
     this.lastDuetTime = 0;
   }
 
+  /** @param {{ miniCompanion?: any; blobCreature?: any }} refs */
   setReferences({ miniCompanion, blobCreature }) {
     if (miniCompanion) this.miniCompanion = miniCompanion;
     if (blobCreature) this.blobCreature = blobCreature;
@@ -71,6 +75,7 @@ export class EkotoneDuetManager {
     return true;
   }
 
+  /** @param {string | { ekotone?: string; puffik?: string } | null} [customPrompt] */
   async triggerDuet(customPrompt = null) {
     if (!this.canPlayDuet()) return false;
     this.isPlaying = true;
@@ -132,10 +137,10 @@ export class EkotoneDuetManager {
     // 3. Ekotone wypowiada swoją kwestię
     await new Promise((resolve) => {
       ekotoneVoiceModule.speak(lines.ekotone, {
-        onComplete: resolve
+        onComplete: () => resolve(undefined)
       });
       // Fallback timeout na wypadek braku zdarzenia onComplete z Web Speech API
-      setTimeout(resolve, Math.max(2500, lines.ekotone.length * 90));
+      setTimeout(() => resolve(undefined), Math.max(2500, lines.ekotone.length * 90));
     });
 
     // Krótka pauza dramatyczna i reakcja ruchowa Puffika
@@ -148,16 +153,16 @@ export class EkotoneDuetManager {
     await new Promise((resolve) => {
       if (this.miniCompanion && this.miniCompanion.speak) {
         this.miniCompanion.speak(lines.puffik, {
-          onComplete: resolve
+          onComplete: () => resolve(undefined)
         });
       } else {
         ekotoneVoiceModule.speak(lines.puffik, {
           pitch: 1.75, // Wyższy ton pod małego Puffika
           rate: 1.25,
-          onComplete: resolve
+          onComplete: () => resolve(undefined)
         });
       }
-      setTimeout(resolve, Math.max(2200, lines.puffik.length * 85));
+      setTimeout(() => resolve(undefined), Math.max(2200, lines.puffik.length * 85));
     });
 
     // Nagroda XP za duet i postęp misji duetu

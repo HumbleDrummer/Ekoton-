@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // EkotoneVoiceModule — Trwały Moduł Kognitywno-Głosowy Ekotone
 // Odpowiada za:
 // 1. Trwałe przechowywanie stanu rozwoju mowy (XP, poziomy, słownik, statystyki) w LocalStorage z sumą FNV-1a i kopią zapasową.

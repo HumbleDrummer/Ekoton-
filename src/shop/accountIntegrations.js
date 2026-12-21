@@ -56,8 +56,11 @@ class AccountIntegrationsEngine {
       loyaltyTier: 'Odkrywca Demo',
       ordersCount: 0
     };
+    /** @type {Array<Record<string, any>>} */
     this.orders = [];
+    /** @type {Array<Record<string, any>>} */
     this.webhookLogs = [];
+    /** @type {Set<(engine: AccountIntegrationsEngine) => void>} */
     this.listeners = new Set();
     this.loadState();
   }
@@ -95,17 +98,20 @@ class AccountIntegrationsEngine {
     });
   }
 
+  /** @param {(engine: AccountIntegrationsEngine) => void} listener */
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
+  /** @param {number} amount */
   addStarGems(amount) {
     this.user.starGemsBalance += amount;
     this.saveState();
   }
 
   // Symulacja złożenia zamówienia w trybie sandbox (wyłącznie wirtualne kryształy)
+  /** @param {{ items: any[]; totalGems: number; paymentMethodId: string; customerNote?: string; deliveryAddress?: string }} params */
   processOrder({ items, totalGems, paymentMethodId, customerNote, deliveryAddress }) {
     const orderId = `DEMO-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
 
@@ -116,12 +122,15 @@ class AccountIntegrationsEngine {
       this.user.starGemsBalance -= totalGems;
     }
 
+    /** @type {Record<string, any>} */
+    const methodMap = PAYMENT_METHODS;
+    /** @type {Record<string, any>} */
     const newOrder = {
       orderId,
       createdAt: new Date().toISOString(),
       items,
       totalGems,
-      paymentMethod: PAYMENT_METHODS[paymentMethodId.toUpperCase()] || { id: paymentMethodId, name: paymentMethodId },
+      paymentMethod: methodMap[paymentMethodId.toUpperCase()] || { id: paymentMethodId, name: paymentMethodId },
       status: 'Zrealizowane (Demo)',
       deliveryAddress: deliveryAddress || 'Przymiarka Cyfrowa 3D',
       customerNote: customerNote || '',
@@ -148,6 +157,10 @@ class AccountIntegrationsEngine {
   }
 
   // Emiter webhooków testowych (symulacja komunikacji z e-kontami zewnętrznymi)
+  /**
+   * @param {string} eventType
+   * @param {Record<string, unknown>} payload
+   */
   emitWebhookEvent(eventType, payload) {
     const logEntry = {
       id: `wh_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
@@ -163,6 +176,11 @@ class AccountIntegrationsEngine {
   }
 
   // Generator adresu URL i kodu Embed
+  /**
+   * @param {string | null} [productId]
+   * @param {string | null} [category]
+   * @param {string} [affiliateTag]
+   */
   generateStoreUrl(productId = null, category = null, affiliateTag = 'partner_universe') {
     const baseUrl = window.location.origin + window.location.pathname;
     const params = new URLSearchParams();

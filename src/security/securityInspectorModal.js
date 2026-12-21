@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Inspektor Bezpieczeństwa Ekotone: Ciągły Łańcuch Podpisów + Szyfrowany Znak Wodny w Pionie Kodu
 // ===================================================================================================
 
@@ -146,8 +147,8 @@ async function renderSecurityInspectorContent() {
       </div>
       <div class="sec-kpi-card">
         <span class="sec-kpi-k">EFFICIENCY / VALUE-PER-TOKEN</span>
-        <strong class="sec-kpi-v">${kM.lastEfficiencyPct}% · J=${kM.lastUtilityJ}</strong>
-        <span class="sec-kpi-sub">Oszczędność ${kM.lastTokenSavingsPct}% · Cache: ${kM.cacheHits}</span>
+        <strong class="sec-kpi-v">${kM.lastEfficiencyPct == null ? 'brak pomiaru' : `${kM.lastEfficiencyPct}%`} · J=${kM.lastUtilityJ == null ? '—' : kM.lastUtilityJ}</strong>
+        <span class="sec-kpi-sub">Oszczędność ${kM.lastTokenSavingsPct == null ? 'brak pomiaru' : `${kM.lastTokenSavingsPct}%`} · Cache: ${kM.cacheHits}</span>
       </div>
       <div class="sec-kpi-card">
         <span class="sec-kpi-k">NADZÓR CZŁOWIEKA &amp; RDZEŃ</span>

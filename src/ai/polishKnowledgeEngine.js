@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Hybrydowy Silnik Wiedzy Długotrwałej: Encyklopedia PL, Słowniki Języka Polskiego i Pamięć Semantyczna
 // Łączy trwałą bazę offline w IndexedDB z automatycznym dociąganiem haseł z Wikipedii PL i Wikisłownika PL.
 

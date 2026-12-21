@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // System Pamięci Mowy Niebieskiego Puffika (Lexicon Enrichment + 3-Warstwowa Ewaluacja Intencji i Wagi Tonu)
 // Z każdym cyklem interakcji z AI Puffik wzbogaca słownik, ocenia trafność interpretacji intencji użytkownika
 // oraz dynamicznie koryguje wagi swojego tonu, melodii głosu i doboru słów.

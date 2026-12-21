@@ -11,17 +11,21 @@ import { integrityCard } from '../security/integrityCard.js';
 
 class OfflineSyncManager {
   constructor() {
+    /** @type {any} */
     this.brain = null;
+    /** @type {((msg: string) => void) | null} */
     this.onNotification = null;
     this.isOnline = typeof navigator !== 'undefined' ? (navigator.onLine ?? true) : true;
     this.lastPettingTime = 0;
     this.isSyncing = false;
+    /** @type {Set<(data: Record<string, unknown>) => void>} */
     this.listeners = new Set();
 
     this.bindNetworkEvents();
     this.bindServiceWorkerSync();
   }
 
+  /** @param {{ brain?: any; onNotification?: ((msg: string) => void) | null }} params */
   init({ brain, onNotification = null }) {
     this.brain = brain;
     this.onNotification = onNotification;
@@ -66,6 +70,7 @@ class OfflineSyncManager {
 
   /**
    * Rejestruje interakcję z symulacją z priorytetyzacją zdarzeń (CRITICAL vs STANDARD)
+   * @param {{ type: string; details?: Record<string, unknown>; vitalitySnapshot?: any; priority?: string }} params
    */
   async recordInteraction({ type, details = {}, vitalitySnapshot = null, priority = 'standard' }) {
     const now = Date.now();
@@ -140,7 +145,7 @@ class OfflineSyncManager {
         return { syncedCount: 0 };
       }
 
-      const ids = pending.map(item => item.id).filter(Boolean);
+      const ids = pending.map((/** @type {any} */ item) => item.id).filter(Boolean);
 
       // 1. Przekaż do Mózgu Ekotone celem zaktualizowania pamięci i relacji
       if (this.brain && typeof this.brain.absorbOfflineInteractions === 'function') {
@@ -176,11 +181,13 @@ class OfflineSyncManager {
     return await ekotoneMemoryDB.getOfflineQueueStats();
   }
 
+  /** @param {(data: Record<string, unknown>) => void} callback */
   subscribe(callback) {
     this.listeners.add(callback);
     return () => this.listeners.delete(callback);
   }
 
+  /** @param {Record<string, unknown>} data */
   notifyListeners(data) {
     this.listeners.forEach(fn => {
       try { fn(data); } catch {}
@@ -190,11 +197,16 @@ class OfflineSyncManager {
 
 export const offlineSyncManager = new OfflineSyncManager();
 
+/**
+ * @param {any} brain
+ * @param {((msg: string) => void) | null} [onNotification]
+ */
 export function initOfflineSyncManager(brain, onNotification = null) {
   offlineSyncManager.init({ brain, onNotification });
   return offlineSyncManager;
 }
 
+/** @param {{ type: string; details?: Record<string, unknown>; vitalitySnapshot?: any }} params */
 export function recordSimulationInteraction({ type, details = {}, vitalitySnapshot = null }) {
   return offlineSyncManager.recordInteraction({ type, details, vitalitySnapshot });
 }

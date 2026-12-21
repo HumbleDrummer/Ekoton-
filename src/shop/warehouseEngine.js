@@ -33,9 +33,13 @@ const STORAGE_KEY = 'mochi_warehouse_inventory_v1';
 
 class WarehouseEngine {
   constructor() {
+    /** @type {Record<string, Record<string, number>>} */
     this.inventory = {};
-    this.reservations = {}; // { reservationId: { sku, warehouseId, qty, expiresAt } }
+    /** @type {Record<string, { sku: string; warehouseId: string; qty: number; expiresAt: number; sessionId: string }>} */
+    this.reservations = {};
+    /** @type {Array<Record<string, unknown>>} */
     this.history = [];
+    /** @type {Set<(inventory: Record<string, Record<string, number>>) => void>} */
     this.listeners = new Set();
     this.loadState();
   }
@@ -102,12 +106,17 @@ class WarehouseEngine {
     });
   }
 
+  /** @param {(inventory: Record<string, Record<string, number>>) => void} listener */
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
   // Pobierz stan magazynowy produktu dla danego magazynu
+  /**
+   * @param {string} sku
+   * @param {string | null} [warehouseId]
+   */
   getStock(sku, warehouseId = null) {
     const item = this.inventory[sku];
     if (!item) return 0;
@@ -119,6 +128,12 @@ class WarehouseEngine {
   }
 
   // Rezerwacja sztuk na czas obecności w koszyku (15 minut)
+  /**
+   * @param {string} sku
+   * @param {string} warehouseId
+   * @param {number} qty
+   * @param {string} [sessionId]
+   */
   reserve(sku, warehouseId, qty, sessionId = 'guest') {
     const available = this.getStock(sku, warehouseId);
     if (available < qty) {
@@ -145,6 +160,7 @@ class WarehouseEngine {
   }
 
   // Zwolnienie rezerwacji (np. usunięcie z koszyka)
+  /** @param {string} reservationId */
   releaseReservation(reservationId) {
     const res = this.reservations[reservationId];
     if (!res) return false;
@@ -159,6 +175,7 @@ class WarehouseEngine {
   }
 
   // Potwierdzenie wydania towaru z magazynu (po finalizacji zakupu w sandbox)
+  /** @param {Array<{ product: { sku: string; name: string; warehouse?: string }; preferredWarehouse?: string; quantity: number; reservationId?: string }>} cartItems */
   fulfillOrder(cartItems) {
     const orderLogs = [];
     for (const item of cartItems) {
@@ -190,6 +207,12 @@ class WarehouseEngine {
   }
 
   // Przesunięcie międzymagazynowe (MM)
+  /**
+   * @param {string} sku
+   * @param {string} fromWh
+   * @param {string} toWh
+   * @param {number} qty
+   */
   transferStock(sku, fromWh, toWh, qty) {
     if (!this.inventory[sku] || (this.inventory[sku][fromWh] || 0) < qty) {
       return { success: false, reason: 'Niewystarczająca ilość w magazynie źródłowym' };
@@ -212,6 +235,12 @@ class WarehouseEngine {
   }
 
   // Dostawa / Korekta magazynowa
+  /**
+   * @param {string} sku
+   * @param {string} warehouseId
+   * @param {number} deltaQty
+   * @param {string} [reason]
+   */
   adjustStock(sku, warehouseId, deltaQty, reason = 'Korekta inwentaryzacyjna') {
     if (!this.inventory[sku]) {
       this.inventory[sku] = { 'WH-CENTRAL': 0, 'WH-EXPRESS': 0, 'WH-DIGITAL': 0, minThreshold: 10 };
@@ -236,6 +265,7 @@ class WarehouseEngine {
 
   // Ostrzeżenia o niskim stanie magazynowym
   getLowStockAlerts() {
+    /** @type {Array<{ product: typeof PRODUCTS[number]; totalStock: number; minThreshold: number; isCritical: boolean }>} */
     const alerts = [];
     PRODUCTS.forEach(p => {
       const inv = this.inventory[p.sku];

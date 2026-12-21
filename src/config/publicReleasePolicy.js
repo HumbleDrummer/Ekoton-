@@ -14,6 +14,7 @@ export const CREATURES_COUNT_KEY = 'ekotone_creatures_count_v1';
 export const RELEASE_CERT_STORAGE_KEY = 'ekotone_public_release_cert_v1';
 
 // Token sesji właściciela żyje WYŁĄCZNIE w pamięci RAM bieżącej karty (nigdy w localStorage)
+/** @type {string | null} */
 let ownerBearerToken = null;
 
 /**
@@ -165,6 +166,7 @@ export function getPublicGateCatalog(lang = getLang()) {
 }
 
 function createDefaultLockedGates() {
+  /** @type {Record<string, boolean>} */
   const gates = {};
   for (const item of PUBLIC_GATE_CATALOG) {
     gates[item.key] = true; // true = zablokowane (bezpieczne dla wersji publicznej)
@@ -177,8 +179,11 @@ class PublicReleasePolicy {
     this.publicLockActive = true;
     this.creaturesCount = 1;
     this.featureGates = createDefaultLockedGates();
+    /** @type {string | null} */
     this.lastLockedAt = null;
+    /** @type {Record<string, any> | null} */
     this.latestCertificate = null;
+    /** @type {{ reachable: boolean; publicReleaseMode: boolean; hasEnvSecret: boolean; needsFirstRunClaim: boolean; ownerAuthenticated: boolean; ownerAuthMode: string | null; serverKeyId: string | null; sessionSigningConfigured: boolean; sessionSigningAvailable: boolean; signatureAlgorithm: string }} */
     this.serverStatus = {
       reachable: false,
       publicReleaseMode: true,
@@ -187,8 +192,11 @@ class PublicReleasePolicy {
       ownerAuthenticated: false,
       ownerAuthMode: null,
       serverKeyId: null,
+      sessionSigningConfigured: false,
+      sessionSigningAvailable: false,
       signatureAlgorithm: 'HMAC-SHA256 + SHA-256'
     };
+    /** @type {Set<(snapshot: ReturnType<PublicReleasePolicy['getSnapshot']>, reason: string) => void>} */
     this.listeners = new Set();
     this.loadState();
   }
@@ -261,6 +269,7 @@ class PublicReleasePolicy {
     }
   }
 
+  /** @param {(snapshot: ReturnType<PublicReleasePolicy['getSnapshot']>, reason: string) => void} listener */
   subscribe(listener) {
     if (typeof listener !== 'function') return () => {};
     this.listeners.add(listener);
@@ -284,6 +293,7 @@ class PublicReleasePolicy {
     return isSingleFeatureQuantumDemo();
   }
 
+  /** @param {string} gateKey */
   isFeatureUnlocked(gateKey) {
     if (this.publicLockActive || isSingleFeatureQuantumDemo()) return false;
     return this.featureGates[gateKey] === false;
@@ -304,6 +314,10 @@ class PublicReleasePolicy {
     return 1;
   }
 
+  /**
+   * @param {string} gateKey
+   * @param {boolean} unlocked
+   */
   setGateUnlocked(gateKey, unlocked) {
     if (!(gateKey in this.featureGates)) return false;
     const shouldUnlock = Boolean(unlocked);
@@ -335,6 +349,12 @@ class PublicReleasePolicy {
     return this.getSnapshot();
   }
 
+  /** @returns {string | null} */
+  getOwnerToken() {
+    return ownerBearerToken;
+  }
+
+  /** @returns {Record<string, string>} */
   getOwnerBearerHeader() {
     return ownerBearerToken ? { Authorization: `Bearer ${ownerBearerToken}` } : {};
   }
@@ -363,6 +383,8 @@ class PublicReleasePolicy {
         ownerAuthenticated: Boolean(data.ownerAuthenticated),
         ownerAuthMode: data.ownerAuthMode || null,
         serverKeyId: data.serverKeyId || null,
+        sessionSigningConfigured: Boolean(data.sessionSigningConfigured),
+        sessionSigningAvailable: Boolean(data.sessionSigningAvailable),
         signatureAlgorithm: data.signatureAlgorithm || 'HMAC-SHA256 + SHA-256'
       };
       this.notify('serverStatus');
@@ -372,6 +394,7 @@ class PublicReleasePolicy {
     }
   }
 
+  /** @param {string} secret */
   async claimOwnerSecret(secret) {
     try {
       const res = await fetch('/api/release/claim', {
@@ -396,10 +419,11 @@ class PublicReleasePolicy {
       this.notify('ownerUnlocked');
       return { success: true, serverStatus: this.serverStatus };
     } catch (err) {
-      return { success: false, error: err?.message || 'Błąd połączenia z serwerem.' };
+      return { success: false, error: err instanceof Error ? err.message : 'Błąd połączenia z serwerem.' };
     }
   }
 
+  /** @param {string} secret */
   async unlockOwnerWithSecret(secret) {
     try {
       const res = await fetch('/api/release/unlock', {
@@ -424,7 +448,7 @@ class PublicReleasePolicy {
       this.notify('ownerUnlocked');
       return { success: true, serverStatus: this.serverStatus };
     } catch (err) {
-      return { success: false, error: err?.message || 'Błąd weryfikacji tajnego klucza na serwerze.' };
+      return { success: false, error: err instanceof Error ? err.message : 'Błąd weryfikacji tajnego klucza na serwerze.' };
     }
   }
 
@@ -605,7 +629,7 @@ class PublicReleasePolicy {
           ? 'Cryptographic release seal (SHA-256 + ECDSA / HMAC)'
           : 'Podpis kryptograficzny wydania (SHA-256 + ECDSA / HMAC)',
         passed: hasCryptoSeal,
-        detail: hasCryptoSeal
+        detail: hasCryptoSeal && this.latestCertificate
           ? `SHA-256: ${this.latestCertificate.clientSha256.slice(0, 12)}…`
           : (isEn ? 'Click “Lock All & Sign” to seal bundle' : 'Kliknij „Blokuj Wszystko i Podpisz”, aby opieczętować paczkę')
       },

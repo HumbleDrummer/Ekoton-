@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Wewnętrzna przeglądarka internetowa Ekotone (Ekotone Integrated Web Browser)
 // Zapewnia: Sandboxed Iframe, Backend CORS proxy reader, ekstrakcję wiedzy i koordynację z mózgiem AI
 

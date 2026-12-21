@@ -18,21 +18,24 @@ const CHAIN_STORAGE_KEY = 'ekotone_sovereign_sig_chain_v1';
 const OWNER_IDENTITY_TAG = 'znakhumbledrummer@gmail.com';
 const GENESIS_HASH = '0x0000e60704e05056e2e19c71a3e8f420b75d20260001';
 
+/** @param {BufferSource} bytes */
 function toHex(bytes) {
-  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(bytes instanceof ArrayBuffer ? bytes : bytes.buffer), b => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** @param {ArrayBuffer | Uint8Array} bytes */
 function bytesToBase64(bytes) {
   let bin = '';
-  const arr = new Uint8Array(bytes);
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   for (let i = 0; i < arr.length; i++) {
     bin += String.fromCharCode(arr[i]);
   }
   if (typeof btoa === 'function') return btoa(bin);
   if (typeof Buffer !== 'undefined') return Buffer.from(arr).toString('base64');
-  return toHex(arr);
+  return toHex(/** @type {BufferSource} */ (arr));
 }
 
+/** @param {string} b64 */
 function base64ToBytes(b64) {
   if (typeof atob === 'function') {
     const bin = atob(b64);
@@ -48,6 +51,7 @@ function base64ToBytes(b64) {
 
 /**
  * Kryptograficzny skrót SHA-256 z bezpiecznym fallbackiem dla środowisk bez WebCrypto.
+ * @param {string | Uint8Array | ArrayBuffer | null | undefined} inputText
  */
 export async function computeSha256Hex(inputText) {
   let data;
@@ -63,7 +67,7 @@ export async function computeSha256Hex(inputText) {
 
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     try {
-      const digest = await crypto.subtle.digest('SHA-256', data);
+      const digest = await crypto.subtle.digest('SHA-256', /** @type {BufferSource} */ (data));
       return toHex(digest);
     } catch {}
   }
@@ -86,14 +90,22 @@ export async function computeSha256Hex(inputText) {
 
 class SovereignSignatureChain {
   constructor() {
+    /** @type {Array<Record<string, any>>} */
     this.blocks = [];
+    /** @type {CryptoKeyPair | null} */
     this.ecdsaKeyPair = null;
+    /** @type {JsonWebKey | null} */
     this.publicKeyJwk = null;
+    /** @type {CryptoKeyPair | null} */
     this.coSignerKeyPair = null;
+    /** @type {JsonWebKey | null} */
     this.coPublicKeyJwk = null;
+    /** @type {string | null} */
     this.mitLicenseSha256 = null;
+    /** @type {Set<(snapshot: ReturnType<SovereignSignatureChain['getSnapshot']>) => void>} */
     this.listeners = new Set();
     this.lockdownEnabled = false;
+    /** @type {Promise<void> | null} */
     this.initPromise = null;
     /** @type {Promise<any>} */
     this.writeQueue = Promise.resolve(null);
@@ -181,6 +193,11 @@ class SovereignSignatureChain {
     this.notify();
   }
 
+  /**
+   * @param {string} canonical
+   * @param {string} primaryDigestHex
+   * @param {string | null | undefined} mitDigestHex
+   */
   async signCoSignature(canonical, primaryDigestHex, mitDigestHex) {
     const coInput = `${canonical}::${primaryDigestHex}::${mitDigestHex || ''}::${MIT_COSIGN_PROTOCOL}::${OWNER_IDENTITY_TAG}`;
     const coSealHex = await computeSha256Hex(coInput);
@@ -206,6 +223,7 @@ class SovereignSignatureChain {
     };
   }
 
+  /** @param {string} canonical */
   async signRawString(canonical) {
     const digestHex = await computeSha256Hex(`${canonical}::${ownerEnclave.ownerProfile.creatorSignature}`);
     let ecdsaSigB64 = null;
@@ -238,6 +256,11 @@ class SovereignSignatureChain {
     };
   }
 
+  /**
+   * @param {string} kind
+   * @param {string} label
+   * @param {unknown} [details]
+   */
   async appendBlockInternal(kind, label, details = {}) {
     const prevBlock = this.blocks[this.blocks.length - 1] || null;
     const seq = prevBlock ? prevBlock.seq + 1 : 0;
@@ -296,6 +319,9 @@ class SovereignSignatureChain {
 
   /**
    * Dopisuje kolejny podpisany blok do ciągłego łańcucha zmian / wdrożeń.
+   * @param {string} [kind]
+   * @param {string} [label]
+   * @param {unknown} [details]
    */
   recordSignedChange(kind = 'state_change', label = 'Zmiana stanu Ekotone', details = {}) {
     this.writeQueue = this.writeQueue.then(async () => {
@@ -308,6 +334,7 @@ class SovereignSignatureChain {
   /**
    * Generuje zaszyfrowany token znaku wodnego dla zadanej epoki/wdrożenia i koduje go PIONOWO
    * w dokładnie jednej kolumnie kolejnych wierszy tekstu lub kodu źródłowego.
+   * @param {{ target?: string; epoch?: number | null; digest?: string }} [options]
    */
   async buildEncryptedWatermarkToken({ target = 'ekotone-runtime', epoch = null, digest = '' } = {}) {
     if (this.initPromise) await this.initPromise;
@@ -327,7 +354,7 @@ class SovereignSignatureChain {
     // Strumień szyfrujący SHA-256 powiązany z kluczem Suwerennego Twórcy
     const keySeed = `${ownerEnclave.ownerProfile.creatorSignature}:VERTICAL_SEAL:${resolvedEpoch}`;
     const keyHashHex = await computeSha256Hex(keySeed);
-    const keyBytes = new Uint8Array(keyHashHex.match(/.{1,2}/g).map(h => parseInt(h, 16)));
+    const keyBytes = new Uint8Array((keyHashHex.match(/.{1,2}/g) || []).map(h => parseInt(h, 16)));
     const plainBytes = new TextEncoder().encode(plainPayload);
     const cipherBytes = new Uint8Array(plainBytes.length);
 
@@ -427,7 +454,7 @@ class SovereignSignatureChain {
     try {
       const keySeed = `${ownerEnclave.ownerProfile.creatorSignature}:VERTICAL_SEAL:${epoch}`;
       const keyHashHex = await computeSha256Hex(keySeed);
-      const keyBytes = new Uint8Array(keyHashHex.match(/.{1,2}/g).map(h => parseInt(h, 16)));
+      const keyBytes = new Uint8Array((keyHashHex.match(/.{1,2}/g) || []).map(h => parseInt(h, 16)));
       const cipherBytes = base64ToBytes(cipherB64);
       const plainBytes = new Uint8Array(cipherBytes.length);
 
@@ -453,9 +480,10 @@ class SovereignSignatureChain {
           : 'Niezgodność podpisu po odszyfrowaniu kolumny pionowej.'
       };
     } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Nieznany błąd';
       return {
         valid: false,
-        reason: `Błąd deszyfrowania kolumny pionowej: ${err?.message || 'Nieznany błąd'}`,
+        reason: `Błąd deszyfrowania kolumny pionowej: ${msg}`,
         reconstructed,
         detectedCol,
         lineCount: matchedLineNums.length
@@ -512,6 +540,7 @@ class SovereignSignatureChain {
     };
   }
 
+  /** @param {boolean} locked */
   setLockdownEnabled(locked) {
     this.lockdownEnabled = Boolean(locked);
     this.recordSignedChange('security_lockdown', locked ? 'Aktywowano blokadę Sejfu Pamięci' : 'Zdjęto blokadę Sejfu Pamięci', {
@@ -538,6 +567,7 @@ class SovereignSignatureChain {
     };
   }
 
+  /** @param {(snapshot: ReturnType<SovereignSignatureChain['getSnapshot']>) => void} fn */
   subscribe(fn) {
     if (typeof fn !== 'function') return () => {};
     this.listeners.add(fn);

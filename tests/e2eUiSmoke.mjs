@@ -127,10 +127,27 @@ async function runE2E() {
     await page.click('#demo-play-tray [data-hairstyle="2"]', { timeout: 20000 });
     await page.waitForSelector('#demo-play-tray [data-hairstyle="2"].is-active', { timeout: 20000 });
     await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 20000 });
-    await page.click('#demo-btn-plasma', { timeout: 20000 });
+    const plasmaCheck = await page.evaluate(() => {
+      const btn = document.querySelector('#demo-btn-plasma');
+      if (!btn) return { ok: false, reason: 'missing' };
+      const r = btn.getBoundingClientRect();
+      const topEl = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const hitSelf = Boolean(topEl && (topEl === btn || btn.contains(topEl)));
+      return {
+        ok: r.width > 0 && r.height > 0 && !btn.disabled && hitSelf,
+        rect: { x: r.x, y: r.y, w: r.width, h: r.height },
+        topTag: topEl ? `${topEl.tagName}#${topEl.id}` : 'null',
+        disabled: Boolean(btn.disabled)
+      };
+    });
+    assert(plasmaCheck.ok, `#demo-btn-plasma must be visible, enabled, and unobstructed, got: ${JSON.stringify(plasmaCheck)}`);
+    // SwiftShader software WebGL2 saturates rAF stability checks; hit-test verified above (matching lines 168-181).
+    await page.click('#demo-btn-plasma', { force: true, timeout: 20000 });
     await page.waitForSelector('#demo-btn-plasma:not(.is-active)', { timeout: 20000 });
-    await page.click('#demo-btn-plasma', { timeout: 20000 });
+    assert.equal(await page.locator('#demo-btn-plasma').getAttribute('aria-pressed'), 'false', 'Plasma toggle must deactivate');
+    await page.click('#demo-btn-plasma', { force: true, timeout: 20000 });
     await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 20000 });
+    assert.equal(await page.locator('#demo-btn-plasma').getAttribute('aria-pressed'), 'true', 'Plasma toggle must reactivate');
     await page.keyboard.press('KeyR');
     await page.click('#demo-btn-more', { timeout: 20000 });
     await page.waitForSelector('#demo-play-tray', { state: 'hidden', timeout: 20000 });
@@ -143,6 +160,15 @@ async function runE2E() {
     assert.notEqual(beforeTitle, afterTitle, 'Live PL/EN toggle must update bottom quantum HUD title');
     await page.click('#demo-btn-lang');
     await page.waitForTimeout(150);
+
+    // Verify Owner / Licenses button is directly visible in #demo-pose-dock and opens EKOTONE OWNER SETUP
+    await page.waitForSelector('#demo-btn-owner-portal', { state: 'visible', timeout: 10000 });
+    await page.click('#demo-btn-owner-portal', { force: true, timeout: 20000 });
+    await page.waitForSelector('#ekotone-commerce-portal-modal', { state: 'visible', timeout: 15000 });
+    await page.waitForSelector('#commerce-tab-owner_setup', { state: 'visible', timeout: 10000 });
+    await page.waitForSelector('#commerce-owner-login-form', { state: 'visible', timeout: 10000 });
+    await page.click('#commerce-portal-close-btn', { force: true, timeout: 10000 });
+    await page.waitForSelector('#ekotone-commerce-portal-modal', { state: 'hidden', timeout: 10000 });
 
     // Verify Cinema Mode (H) hides both docks and ESC restores them
     await page.keyboard.press('KeyH');
@@ -208,6 +234,12 @@ async function runE2E() {
     assert(hudBox && hudBox.x >= 0 && hudBox.x + hudBox.width <= 391, 'Mobile HUD must fit inside 390px viewport');
     const mobDockBox = await mobilePage.locator('#demo-pose-dock').boundingBox();
     assert(mobDockBox && mobDockBox.y + mobDockBox.height < hudBox.y, 'Mobile top Ekotone dock must not overlap bottom quantum HUD');
+
+    const mobOwnerBox = await mobilePage.locator('#demo-btn-owner-portal').boundingBox();
+    assert(
+      mobOwnerBox && mobOwnerBox.x >= 0 && mobOwnerBox.x + mobOwnerBox.width <= 391 && mobOwnerBox.y + mobOwnerBox.height < hudBox.y,
+      'Mobile Owner / Licenses floating button must fit inside viewport above bottom HUD'
+    );
 
     await mobilePage.click('#demo-btn-more');
     await mobilePage.waitForSelector('#demo-play-tray', { state: 'visible', timeout: 10000 });

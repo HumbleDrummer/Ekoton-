@@ -20,6 +20,10 @@ const CRC32_TABLE = (() => {
   return table;
 })();
 
+/**
+ * @param {Uint8Array} bytes
+ * @returns {number}
+ */
 export function computeCrc32(bytes) {
   let crc = 0xffffffff;
   for (let i = 0; i < bytes.length; i++) {
@@ -31,6 +35,8 @@ export function computeCrc32(bytes) {
 /**
  * Buduje prawidłowe binarne archiwum ZIP (metoda Store = 0, pełny nagłówek PKZIP + Central Directory)
  * otwierane natywnie przez Eksplorator Windows 11.
+ * @param {Array<{ name?: string, bytes?: Uint8Array, content?: string }>} [entries]
+ * @returns {Uint8Array}
  */
 export function buildZipArchiveBytes(entries = []) {
   const enc = new TextEncoder();
@@ -122,10 +128,12 @@ export function buildZipArchiveBytes(entries = []) {
   return result;
 }
 
+/** @param {unknown} obj */
 function sanitizeJsonForHtmlScript(obj) {
   return JSON.stringify(obj, null, 2).replace(/<\/script/gi, '<\\/script');
 }
 
+/** @param {unknown} value */
 function escapeCapsuleHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -135,6 +143,7 @@ function escapeCapsuleHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+/** @param {string} rawOrigin */
 function resolveSafeHttpOrigin(rawOrigin) {
   const candidate = rawOrigin || (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://ekotone.local');
   try {
@@ -414,6 +423,7 @@ if errorlevel 1 (
   const sigJsonText = JSON.stringify(sigBundle, null, 2);
 
   // Obliczamy sumy SHA-256 wszystkich pozostałych plików i pakujemy do .sha256
+  /** @type {Array<{ name: string, content: string, role: string, sha256?: string }>} */
   const filesWithoutSha = [
     { name: 'Uruchom-Ekotone-Byt.cmd', content: cmdWrapper, role: 'Dwuklikowy launcher Windows 11 (Zero-Admin)' },
     { name: 'Ekotone-Byt-ZeroInstall.ps1', content: ps1Script, role: 'Bezrejestrowy skrypt PowerShell + weryfikator SHA-256 & ZWM2' },
@@ -472,11 +482,14 @@ if errorlevel 1 (
 
 /**
  * Pobiera pojedynczy plik lub archiwum ZIP w przeglądarce użytkownika na Windows 11.
+ * @param {string} filename
+ * @param {string | Uint8Array} contentOrBytes
+ * @param {string} [mimeType]
  */
 export function triggerBrowserDownload(filename, contentOrBytes, mimeType = 'application/octet-stream') {
   if (typeof document === 'undefined' || typeof Blob === 'undefined') return false;
   const blob = contentOrBytes instanceof Uint8Array
-    ? new Blob([contentOrBytes], { type: mimeType })
+    ? new Blob([/** @type {BlobPart} */ (contentOrBytes)], { type: mimeType })
     : new Blob([String(contentOrBytes)], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -495,6 +508,7 @@ export function triggerBrowserDownload(filename, contentOrBytes, mimeType = 'app
 /**
  * Bezpośrednie osadzenie plików Bytu we wskazanym folderze Windows 11 (File System Access API)
  * — bez tradycyjnego instalatora ani zmian w systemie.
+ * @param {{ files: Array<{ name: string, content: string }> }} bundle
  */
 export async function deployZeroInstallToFolder(bundle) {
   if (typeof window === 'undefined' || typeof window.showDirectoryPicker !== 'function') {
@@ -529,13 +543,14 @@ export async function deployZeroInstallToFolder(bundle) {
       filesWritten: bundle.files.length
     };
   } catch (err) {
-    if (err && err.name === 'AbortError') {
+    const errObj = /** @type {{ name?: string, message?: string } | null | undefined} */ (err);
+    if (errObj && errObj.name === 'AbortError') {
       return { supported: true, success: false, cancelled: true, reason: 'Anulowano wybór folderu.' };
     }
     return {
       supported: true,
       success: false,
-      reason: err?.message || 'Nie udało się zapisać plików w folderze.'
+      reason: errObj?.message || 'Nie udało się zapisać plików w folderze.'
     };
   }
 }

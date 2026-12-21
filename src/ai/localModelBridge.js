@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Podwójny mostek darmowych modeli lokalnych AI dla Ekotone, Puffika i Hologramu 4D:
 // 1. Silnik przeglądarkowy WebGPU Zero-Install (@mlc-ai/web-llm: Qwen 2.5, Microsoft Phi-3.5)
 // 2. Własne modele lokalne na komputerze PC (Ollama :11434 / LM Studio :1234: Phi-4, Bielik, Qwen, Gemma)

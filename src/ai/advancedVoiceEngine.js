@@ -8,20 +8,28 @@ export class AdvancedVoiceEngine {
   constructor() {
     this.isFullDuplexEnabled = false;
     this.isListening = false;
+    /** @type {AudioContext | null} */
     this.audioContext = null;
+    /** @type {AnalyserNode | null} */
     this.analyser = null;
+    /** @type {MediaStream | null} */
     this.microphoneStream = null;
+    /** @type {SpeechRecognitionInstance | null} */
     this.recognition = null;
     this.vadThreshold = 0.035; // Prog glosnosci ludzkiej mowy
     this.silenceTimeoutMs = 1600; // Dluzszy czas ciszy ulatwiajacy naturalny dlugi dialog
     this.lastSpeechTime = 0;
+    /** @type {number | null} */
     this.vadAnimationId = null;
+    /** @type {Set<(state: string) => void>} */
     this.listeners = new Set();
     this.interimTranscript = '';
     this.finalTranscript = '';
     this.isUserSpeakingNow = false;
     this.latestVolumeLevel = 0;
+    /** @type {((text: string) => void) | null} */
     this.onUserInputCallback = null;
+    /** @type {((payload: { isUserSpeaking: boolean; interim?: string; volumeLevel?: number }) => void) | null} */
     this.onVadActivityCallback = null;
     this.isSpeechRecognitionSupported = false;
 
@@ -81,7 +89,7 @@ export class AdvancedVoiceEngine {
           // Automatyczne wznowienie w trybie Full-Duplex
           if (this.isFullDuplexEnabled) {
             try {
-              this.recognition.start();
+              this.recognition?.start();
             } catch {}
           } else {
             this.notifyState('idle');
@@ -124,6 +132,7 @@ export class AdvancedVoiceEngine {
     try {
       if (!this.audioContext) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
         this.audioContext = new AudioCtx();
       }
       if (this.audioContext.state === 'suspended') {
@@ -150,7 +159,7 @@ export class AdvancedVoiceEngine {
       const dataArray = new Uint8Array(bufferLength);
 
       const checkVAD = () => {
-        if (!this.isFullDuplexEnabled && !this.isListening) return;
+        if ((!this.isFullDuplexEnabled && !this.isListening) || !this.analyser) return;
 
         this.analyser.getByteFrequencyData(dataArray);
 
@@ -217,6 +226,7 @@ export class AdvancedVoiceEngine {
     };
   }
 
+  /** @param {string} text */
   handleFinalSpeech(text) {
     if (!text || !text.trim()) return;
     const clean = text.trim();
@@ -226,20 +236,24 @@ export class AdvancedVoiceEngine {
     }
   }
 
+  /** @param {((text: string) => void) | null} cb */
   setUserInputCallback(cb) {
     this.onUserInputCallback = cb;
   }
 
+  /** @param {((payload: { isUserSpeaking: boolean; interim?: string; volumeLevel?: number }) => void) | null} cb */
   setVadActivityCallback(cb) {
     this.onVadActivityCallback = cb;
   }
 
+  /** @param {string} state */
   notifyState(state) {
     this.listeners.forEach(fn => {
       try { fn(state); } catch {}
     });
   }
 
+  /** @param {(state: string) => void} fn */
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

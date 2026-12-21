@@ -12,17 +12,24 @@ import { publicReleasePolicy } from '../config/publicReleasePolicy.js';
 
 class PWAInstallManager {
   constructor() {
+    /** @type {(Event & { prompt: () => Promise<void>, userChoice: Promise<{ outcome: string }> }) | null} */
     this.deferredPrompt = null;
     this.isInstalled = false;
     this.isWindows = /windows/i.test(navigator.userAgent);
     this.isAndroid = /android/i.test(navigator.userAgent);
     this.isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     this.isOnline = typeof navigator.onLine === 'boolean' ? navigator.onLine : true;
+    /** @type {HTMLDivElement | null} */
     this.modalEl = null;
+    /** @type {HTMLButtonElement | null} */
     this.installBtn = null;
+    /** @type {HTMLDivElement | null} */
     this.offlineBadge = null;
+    /** @type {HTMLDivElement | null} */
     this.offlineBanner = null;
+    /** @type {string} */
     this.activeModalTab = 'win11_byt';
+    /** @type {Awaited<ReturnType<typeof generateWin11ZeroInstallBundle>> | null} */
     this.latestBundle = null;
 
     this.checkStandalone();
@@ -40,7 +47,7 @@ class PWAInstallManager {
   bindEvents() {
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
-      this.deferredPrompt = e;
+      this.deferredPrompt = /** @type {Event & { prompt: () => Promise<void>, userChoice: Promise<{ outcome: string }> }} */ (e);
       this.updateUI();
     });
 
@@ -239,7 +246,7 @@ class PWAInstallManager {
               <div class="win11-file-info">
                 <strong class="font-mono">${f.name}</strong>
                 <span>${f.role}</span>
-                <code class="font-mono">SHA-256: ${f.sha256.slice(0, 22)}…</code>
+                <code class="font-mono">SHA-256: ${(f.sha256 || '').slice(0, 22)}…</code>
               </div>
               <button type="button" class="win11-file-dl-btn" data-win11-dl-idx="${idx}">Pobierz plik</button>
             </div>
@@ -255,13 +262,13 @@ class PWAInstallManager {
       });
 
       body.querySelector('#win11-deploy-folder')?.addEventListener('click', async () => {
-        const st = body.querySelector('#win11-deploy-status');
+        const st = /** @type {HTMLElement | null} */ (body.querySelector('#win11-deploy-status'));
         if (st) st.textContent = 'Wybierz docelowy folder na Windows 11…';
         const res = await deployZeroInstallToFolder(bundle);
         if (st) {
           st.textContent = res.success
             ? `Sukces! Osadzono ${res.filesWritten} podpisanych plików Bytu w: ${res.folderName}`
-            : res.reason;
+            : (res.reason || 'Nie udało się zapisać plików w folderze.');
           st.style.color = res.success ? '#34d399' : '#fbbf24';
         }
       });
@@ -275,7 +282,8 @@ class PWAInstallManager {
 
       body.querySelectorAll('[data-win11-dl-idx]').forEach(btn => {
         btn.addEventListener('click', (e) => {
-          const i = Number(e.currentTarget.getAttribute('data-win11-dl-idx'));
+          const target = /** @type {Element | null} */ (e.currentTarget);
+          const i = Number(target?.getAttribute('data-win11-dl-idx'));
           const f = bundle.files[i];
           if (!f) return;
           triggerBrowserDownload(f.name, f.content, 'text/plain;charset=utf-8');
@@ -343,6 +351,7 @@ class PWAInstallManager {
     }
   }
 
+  /** @param {string | null} [initialTab] */
   openInstallModal(initialTab = null) {
     if (this.modalEl) {
       this.modalEl.remove();
@@ -387,7 +396,8 @@ class PWAInstallManager {
 
     modal.querySelectorAll('[data-install-tab]').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        this.activeModalTab = e.currentTarget.getAttribute('data-install-tab');
+        const target = /** @type {Element | null} */ (e.currentTarget);
+        this.activeModalTab = target?.getAttribute('data-install-tab') || 'win11_byt';
         this.renderModalBody();
       });
     });
@@ -407,6 +417,7 @@ class PWAInstallManager {
     }
   }
 
+  /** @param {string} message */
   showToast(message) {
     const existing = document.querySelector('.pwa-status-toast');
     if (existing) existing.remove();
@@ -427,6 +438,7 @@ class PWAInstallManager {
   }
 }
 
+/** @type {PWAInstallManager | null} */
 let pwaManagerInstance = null;
 
 export function initPWAInstallManager() {

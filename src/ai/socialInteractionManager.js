@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Menedżer Interakcji Społecznych i Rozmów w Spoczynku (Ekotone ↔ Puffik)
 // =========================================================================
 

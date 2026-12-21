@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // PolishPhoneticAnalyzer — Zaawansowany Analizator Fonetyczny, Sylabowy i Leksykalny Języka Polskiego
 // Obsługuje pełen zakres polskiej ortografii i fonologii:
 // - znaki diakrytyczne: ą, ć, ę, ł, ń, ó, ś, ź, ż

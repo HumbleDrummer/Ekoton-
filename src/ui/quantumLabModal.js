@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // QuantumLabModal — Hard Master Architect Quantum Computer & Operations Console
 // Aesthetic: Deep Space Obsidian (#07090E), Hairline Slate (#1E293B), Phosphor Cyan (#06B6D4) & Amber (#F59E0B)
 // 5 Zakładek: Kokpit QPU & Kriogenika | Edytor Obwodów | Surface Code MWPM | 25 Technologii Przyszłości | Architekt & Symbioza 3D

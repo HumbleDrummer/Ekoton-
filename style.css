@@ -14323,7 +14323,7 @@ body.gpu-glass-safe .holo-edge-blur-veil {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
-  max-width: min(94vw, 760px);
+  max-width: min(94vw, 960px);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -14334,6 +14334,8 @@ body.gpu-glass-safe .holo-edge-blur-veil {
 
 .demo-dock-btn {
   appearance: none;
+  flex-shrink: 0;
+  white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.06);
   color: #f1f5f9;
@@ -17081,6 +17083,7 @@ body.single-feature-quantum-demo .postcard-toast {
 }
 
 body.cinema-mode-active #demo-play-tray,
+body.cinema-mode-active #demo-btn-owner-portal,
 body.cinema-mode-active #ekotone-quantum-fur-hud {
   opacity: 0 !important;
   visibility: hidden !important;
@@ -17101,9 +17104,50 @@ body.cinema-mode-active #ekotone-quantum-fur-hud {
   color: #c7d2fe;
 }
 
+.demo-dock-btn.is-owner,
+.demo-owner-fab {
+  appearance: none;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border: 1px solid rgba(251, 191, 36, 0.78);
+  background: rgba(120, 53, 15, 0.9);
+  color: #fef3c7;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-height: 40px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.demo-owner-fab {
+  position: fixed;
+  top: 66px;
+  right: 14px;
+  z-index: 938;
+  pointer-events: auto;
+}
+
+.demo-owner-fab[hidden] {
+  display: none !important;
+}
+
+.demo-dock-btn.is-owner:hover,
+.demo-owner-fab:hover {
+  background: rgba(217, 119, 6, 0.95);
+  border-color: rgba(253, 224, 71, 0.95);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
 .demo-play-tray {
   position: fixed;
-  top: 62px;
+  top: 66px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 939;
@@ -17185,6 +17229,14 @@ body.single-feature-quantum-demo .qfh-dock {
     padding: 6px 10px;
   }
 
+  .demo-owner-fab {
+    top: 72px;
+    right: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
   body.single-feature-quantum-demo .postcard-toast {
     top: 72px;
     width: calc(100vw - 24px);
@@ -17206,4 +17258,9 @@ body.single-feature-quantum-demo .qfh-dock {
   }
 }
 
+#scene-nav:empty,
+#ui-root:empty,
+#hud-hint:empty {
+  display: none !important;
+}
 

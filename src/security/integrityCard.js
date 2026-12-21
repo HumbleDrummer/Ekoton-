@@ -14,11 +14,37 @@ export class IntegrityCard {
     this.shardId = DEFAULT_SHARD_ID;
     this.tokenSymbol = 'ZNAK';
     this.algorithm = 'HMAC-SHA256';
+    /** @type {string | null} */
     this.secretKeyRaw = null;
+    /** @type {CryptoKey | null} */
     this.cryptoKey = null;
+    /** @type {Set<(status: ReturnType<IntegrityCard['getShardStatus']>) => void>} */
     this.listeners = new Set();
 
     // Stan Shardu Danych Znak
+    /** @type {{
+     *   shardId: string;
+     *   tokenSymbol: string;
+     *   chainIndex: number;
+     *   previousSignature: string;
+     *   lastSignature: string;
+     *   lastCoSignature?: string | null;
+     *   mitLicenseSha256?: string | null;
+     *   lastSignedAt: number;
+     *   isAuthentic: boolean;
+     *   statusLabel: string;
+     *   totalVerifiedInteractions: number;
+     *   recentBlocks: Array<{
+     *     index: number;
+     *     type: string;
+     *     prevSignature: string;
+     *     canonicalPayload?: string;
+     *     shortSignature: string;
+     *     fullSignature: string;
+     *     coSignature?: string;
+     *     timestamp: number;
+     *   }>;
+     * }} */
     this.shardState = {
       shardId: DEFAULT_SHARD_ID,
       tokenSymbol: 'ZNAK',
@@ -116,6 +142,7 @@ export class IntegrityCard {
   }
 
   // Obliczenie HMAC-SHA256 z danego ciagu tekstowego
+  /** @param {string} message */
   async computeHmac(message) {
     const enc = new TextEncoder();
     const data = enc.encode(message);
@@ -151,8 +178,7 @@ export class IntegrityCard {
 
   /**
    * Generuje kryptograficzny podpis HMAC dla interakcji uzytkownika i dopisuje ja do shardu danych
-   * @param {Object} interaction - { type, text, role, details, timestamp }
-   * @returns {Promise<{ signature: string, chainIndex: number, shardId: string, timestamp: number }>}
+   * @param {{ type?: string; text?: string; role?: string; details?: Record<string, unknown>; timestamp?: number }} [interaction]
    */
   async signInteraction(interaction = {}) {
     await this.initPromise;
@@ -317,6 +343,7 @@ export class IntegrityCard {
     };
   }
 
+  /** @param {(status: ReturnType<IntegrityCard['getShardStatus']>) => void} listener */
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

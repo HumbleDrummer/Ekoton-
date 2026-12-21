@@ -3,6 +3,7 @@
 
 class QuantumAudioSynth {
   constructor() {
+    /** @type {AudioContext | null} */
     this.ctx = null;
   }
 
@@ -23,6 +24,13 @@ class QuantumAudioSynth {
     return this.ctx;
   }
 
+  /**
+   * @param {number} freq
+   * @param {number} [durationSec]
+   * @param {number} [gainPeak]
+   * @param {OscillatorType} [type]
+   * @param {number} [delaySec]
+   */
   _playTone(freq, durationSec = 0.28, gainPeak = 0.055, type = 'sine', delaySec = 0) {
     const ctx = this._ensureContext();
     if (!ctx) return;

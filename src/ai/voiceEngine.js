@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Warstwa Neuro-Głosu, syntezy dźwięku oraz Systemu Doświadczeń i Priorytetów Ekotone (Neuro-Voice Engine)
 // Architektura ucząca się: wielowymiarowy wektor intonacji (Warmth, Energy, Cadence, Curiosity, Resonance),
 // historia decyzji i doświadczeń w IndexedDB, ewolucyjny kompilator priorytetów instrukcji systemowej,

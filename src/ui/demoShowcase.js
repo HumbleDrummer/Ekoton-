@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Prezentacja Edycji Publicznej GitHub (Karta Powitalna, Pasek Reakcji 3D, Tryb Kino, Pocztówki PNG)
 import { t, getLang, toggleLang, subscribeLang } from '../config/i18n.js';
 
@@ -83,6 +84,20 @@ export function initDemoShowcase(handlers = {}) {
   btnLang.className = 'demo-dock-btn is-lang font-mono whitespace-nowrap';
   btnLang.setAttribute('aria-label', 'Switch language PL / EN');
   btnLang.addEventListener('click', () => toggleLang());
+
+  document.getElementById('ekotone-boot-chip')?.remove();
+  let btnOwnerPortal = /** @type {HTMLButtonElement | null} */ (document.getElementById('demo-btn-owner-portal'));
+  if (!btnOwnerPortal) {
+    btnOwnerPortal = document.createElement('button');
+    btnOwnerPortal.id = 'demo-btn-owner-portal';
+    btnOwnerPortal.type = 'button';
+    btnOwnerPortal.className = 'demo-owner-fab is-owner whitespace-nowrap';
+    document.body.appendChild(btnOwnerPortal);
+  }
+  if (!btnOwnerPortal.dataset.ownerQuickBound) {
+    btnOwnerPortal.dataset.ownerQuickBound = '1';
+    btnOwnerPortal.addEventListener('click', () => handlers.onOpenCommercePortal?.('owner_setup'));
+  }
 
   poseDock.appendChild(btnJoy);
   poseDock.appendChild(btnSalto);
@@ -207,6 +222,7 @@ export function initDemoShowcase(handlers = {}) {
     btnMore.classList.toggle('is-active', playTrayOpen);
     btnMore.setAttribute('aria-expanded', String(playTrayOpen));
     playTray.hidden = !playTrayOpen;
+    btnOwnerPortal.hidden = playTrayOpen;
   };
 
   const syncTrayStates = () => {
@@ -377,6 +393,11 @@ export function initDemoShowcase(handlers = {}) {
       el.textContent = t(labelKey, lang);
     });
     btnResetCam.textContent = t('dockResetCam', lang);
+    btnOwnerPortal.textContent = t('dockOwnerPortal', lang);
+    btnOwnerPortal.title = lang === 'en'
+      ? 'Open Licenses & EKOTONE OWNER SETUP'
+      : 'Otwórz okno Licencje i EKOTONE OWNER SETUP';
+    btnOwnerPortal.setAttribute('aria-label', btnOwnerPortal.title);
     syncTrayStates();
 
     cinemaExitPill.textContent = t('cinemaExit', lang);
@@ -423,7 +444,7 @@ export function initDemoShowcase(handlers = {}) {
       return;
     }
     if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const hasOpenDialog = Boolean(document.querySelector('.rg-modal-backdrop, .demo-welcome-backdrop'));
+      const hasOpenDialog = Boolean(document.querySelector('.rg-modal-backdrop, .demo-welcome-backdrop, .ekotone-commerce-portal-overlay'));
       if (!hasOpenDialog) {
         e.preventDefault();
         toggleCinemaMode();
@@ -510,6 +531,7 @@ export function initDemoShowcase(handlers = {}) {
       window.removeEventListener('keydown', onKeyDown);
       if (toastDismissTimer) clearTimeout(toastDismissTimer);
       poseDock.remove();
+      btnOwnerPortal.remove();
       playTray.remove();
       cinemaExitPill.remove();
       postcardToast.remove();

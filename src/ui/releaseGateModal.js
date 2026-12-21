@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Modal Bramy Publikacji GitHub ("Blokuj Wszystko", Certyfikat SHA-256/ECDSA/HMAC & Strefa Właściciela)
 import {
   publicReleasePolicy,
@@ -156,6 +157,9 @@ function renderOwnerTabContent(snap, lang = getLang()) {
             <button type="submit" class="rg-lock-all-btn whitespace-nowrap shrink-0" ${isBusyAction ? 'disabled' : ''}>
               ${esc(needsClaim ? t('rgOwnerSubmitFirst', lang) : t('rgOwnerSubmitLogin', lang))}
             </button>
+            <button type="button" id="rg-btn-open-owner-setup" class="rg-sec-btn whitespace-nowrap shrink-0">
+              ${esc(isEn ? '🏛️ Licenses & EKOTONE OWNER SETUP' : '🏛️ Licencje i EKOTONE OWNER SETUP')}
+            </button>
           </div>
         </form>
         <div class="rg-owner-guide-box">
@@ -194,6 +198,9 @@ function renderOwnerTabContent(snap, lang = getLang()) {
           </p>
         </div>
         <div class="rg-hero-cta-group">
+          <button type="button" id="rg-btn-open-owner-setup" class="rg-sec-btn whitespace-nowrap shrink-0">
+            ${esc(isEn ? '🏛️ EKOTONE OWNER SETUP & Orders' : '🏛️ EKOTONE OWNER SETUP i Zamówienia')}
+          </button>
           <button type="button" id="rg-btn-owner-sign" class="rg-sec-btn whitespace-nowrap shrink-0">
             ${esc(t('rgOwnerSignBtn', lang))}
           </button>
@@ -505,6 +512,12 @@ function renderModalBody() {
           );
         }
       });
+    });
+
+    ownerPanel.querySelector('#rg-btn-open-owner-setup')?.addEventListener('click', () => {
+      import('../shop/commercePortalModal.js')
+        .then((mod) => mod.createCommercePortalModal({ initialTab: 'owner_setup' }))
+        .catch(() => {});
     });
 
     ownerPanel.querySelector('#rg-btn-owner-sign')?.addEventListener('click', async () => {

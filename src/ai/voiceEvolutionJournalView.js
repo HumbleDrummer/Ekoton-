@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Dziennik Ewolucji Głosu Ekotone + Projekcja Holograficzna 'Na Pulpicie' & Document Picture-in-Picture
 // Wizualizuje Punkty Fonetyczne, rangę rozwoju, krzywe ewolucji prosodycznej oraz historię adaptacji intonacji do nowych pojęć.
 

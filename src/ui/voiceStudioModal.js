@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // VoiceStudioModal — Akustyczne Studio Rozwoju Mowy, Polskiego Neuro-Syntezatora i Słownika Ekotone 3D
 // Zawiera 6 zakładek:
 // 1. Drabina Rozwoju (5 poziomów + matryca fonetyczna + 3 osobowości + 4 misje XP)

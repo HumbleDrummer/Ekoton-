@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Live Quantum Fur HUD — Compact non-blocking Obsidian telemetry & control bar over the 3D scene
 // Aesthetic: Deep Space Obsidian (#07090E), Slate (#0F1522), 1px #1E293B, Phosphor Cyan (#06B6D4) & Amber (#F59E0B)
 

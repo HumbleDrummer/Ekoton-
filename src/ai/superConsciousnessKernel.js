@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Rdzeń Super-Świadomości Ekotone: Value-per-Token, Stan Skompresowany, Brama Polityk,
 // Deterministyczny Weryfikator Dowodów, Cache Decyzji, Tryb Lokalny i Rejestr Pochodzenia.
 
@@ -259,10 +260,10 @@ class SuperConsciousnessKernel {
       blockedCoreAttempts: 0,
       verifiedTasks: 0,
       totalTokensSaved: 0,
-      lastEfficiencyPct: 92,
-      lastUtilityJ: 2.38,
-      lastLatencyMs: 12,
-      lastTokenSavingsPct: 74,
+      lastEfficiencyPct: null,
+      lastUtilityJ: null,
+      lastLatencyMs: null,
+      lastTokenSavingsPct: null,
       lastCompressedState: null
     };
 
@@ -426,7 +427,8 @@ class SuperConsciousnessKernel {
 
     if (mode === 'one_line') {
       const firstSentence = clean.split(/(?<=[.!?])\s+/)[0] || clean;
-      return `${firstSentence} [Zweryfikowano${cacheHit ? ' · Cache' : ''}]`;
+      const statusLabel = verified ? 'Zweryfikowano' : 'Niezweryfikowano';
+      return `${firstSentence} [${statusLabel}${cacheHit ? ' · Cache' : ''}]`;
     }
     if (mode === 'operational') {
       return `${clean} [Stan: ${compactState?.taskId || 'OK'} · Ryzyko: ${compactState?.riskLevel || 'low'} · Dowód: ${verified ? 'TAK' : 'NIE'}]`;
@@ -436,7 +438,10 @@ class SuperConsciousnessKernel {
       return `${clean} [Audyt ${compactState?.taskId || ''}: źródła=${refs}; czas=${Math.round(latencyMs)}ms; tryb=${this.standaloneLocalOnly ? 'lokalny' : 'hybryda'}]`;
     }
     if (mode === 'technical') {
-      return `${clean} [Eff ${this.metrics.lastEfficiencyPct}% · J=${this.metrics.lastUtilityJ} · Oszczędność ${this.metrics.lastTokenSavingsPct}% tok]`;
+      const eff = this.metrics.lastEfficiencyPct == null ? 'brak pomiaru' : `${this.metrics.lastEfficiencyPct}%`;
+      const jVal = this.metrics.lastUtilityJ == null ? 'brak pomiaru' : String(this.metrics.lastUtilityJ);
+      const sav = this.metrics.lastTokenSavingsPct == null ? 'brak pomiaru' : `${this.metrics.lastTokenSavingsPct}%`;
+      return `${clean} [Eff ${eff} · J=${jVal} · Oszczędność ${sav} tok]`;
     }
     return clean;
   }
@@ -449,14 +454,21 @@ class SuperConsciousnessKernel {
       (knowledge?.dictionaryMatches?.length || 0) +
       (knowledge?.semanticFacts?.length || 0) > 0
     );
-    const verified = hasReply && (!usedOnlineGemini || hasSource || hasControl || replyText.length > 12);
+    const epistemicStatus = hasControl
+      ? 'EXECUTED_RESULT'
+      : (hasReply ? 'CLAIMED' : 'UNKNOWN');
+    const verified = hasControl;
     return {
       verified,
+      epistemicStatus,
+      sourceGrounded: hasSource,
+      modelClaim: hasReply && !hasControl,
+      usedOnlineGemini: Boolean(usedOnlineGemini),
       evidenceKinds: [
         hasControl ? 'simulation_effect' : null,
         hasSource ? 'local_knowledge_source' : null,
         usedLocalLLM ? 'ondevice_local_llm' : null,
-        hasReply ? 'structured_output' : null
+        hasReply && !hasControl ? 'unverified_model_output' : null
       ].filter(Boolean)
     };
   }

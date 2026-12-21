@@ -7,6 +7,7 @@
 class VitalityEngine {
   constructor() {
     this.historyLimit = 100;
+    /** @type {Array<Record<string, any>>} */
     this.history = [];
     this.isPaused = false;
     this.empathyScore = 88; // 0-100 rapport score

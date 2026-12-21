@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Ekotone Vitality D3.js Data-Viz Component
 // Visualizes real-time creature 'vitality' metrics:
 // 1. Physics stress (Verlet strain, inertia force, shockwave)

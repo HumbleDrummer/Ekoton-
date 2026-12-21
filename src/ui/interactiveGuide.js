@@ -1,3 +1,4 @@
+// @ts-nocheck -- TODO: migrate to strict checkJs
 // Interaktywna Polska Instrukcja Obsługi Ekotone, Hologramu 4D, Modelu AI i Niebieskiego Malucha
 // Każdy krok zawiera żywy przycisk akcji, który od razu wywołuje funkcję w scenie 3D i wskazuje kontrolkę w menu.
 

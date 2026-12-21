@@ -22,11 +22,15 @@ class OwnerSecurityEnclave {
     const manuallyLocked = typeof localStorage === 'undefined' || localStorage.getItem(MANUAL_LOCK_PREF_KEY) !== '0';
     this.isUnlocked = this.openTestMode && !manuallyLocked;
     this.isInitialized = false;
+    /** @type {string | null} */
     this.pinHash = null;
+    /** @type {string | null} */
     this.salt = null;
     this.failedAttempts = 0;
     this.lockedUntil = 0;
+    /** @type {Array<{ id: string; timestamp: string; action: string; details: string; status: string }>} */
     this.auditLogs = [];
+    /** @type {Set<(enclave: OwnerSecurityEnclave) => void>} */
     this.listeners = new Set();
     this.ownerProfile = {
       name: 'znakhumbledrummer (HumbleDrummer · Ekotone 3D Project)',
@@ -69,6 +73,7 @@ class OwnerSecurityEnclave {
     this.notify();
   }
 
+  /** @param {string} pin */
   async setInitialDefaultPin(pin) {
     const salt = this.generateRandomSalt();
     const pinHash = await this.hashPin(pin, salt);
@@ -91,6 +96,10 @@ class OwnerSecurityEnclave {
     return Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  /**
+   * @param {string} pin
+   * @param {string | null} salt
+   */
   async hashPin(pin, salt) {
     const textEncoder = new TextEncoder();
     const data = textEncoder.encode(`${salt}:${pin}:SOVEREIGN_MOCHI_ENCLAVE`);
@@ -133,11 +142,16 @@ class OwnerSecurityEnclave {
     });
   }
 
+  /** @param {(enclave: OwnerSecurityEnclave) => void} listener */
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
+  /**
+   * @param {string} action
+   * @param {string} details
+   */
   logAudit(action, details) {
     const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
     const suffixBytes = new Uint8Array(4);
@@ -168,6 +182,7 @@ class OwnerSecurityEnclave {
   }
 
   // Weryfikacja PINu wlasciciela
+  /** @param {string} inputPin */
   async verifyAndUnlock(inputPin) {
     const rate = this.isRateLimited();
     if (rate.limited) {
@@ -226,6 +241,7 @@ class OwnerSecurityEnclave {
     return true;
   }
 
+  /** @param {boolean} enabled */
   setOpenTestMode(enabled) {
     this.openTestMode = Boolean(enabled);
     if (typeof localStorage !== 'undefined') {
@@ -251,6 +267,10 @@ class OwnerSecurityEnclave {
   }
 
   // Zmiana PINu wlasciciela
+  /**
+   * @param {string} currentPin
+   * @param {string} newPin
+   */
   async changePin(currentPin, newPin) {
     const auth = await this.verifyAndUnlock(currentPin);
     if (!auth.success) {
@@ -285,6 +305,7 @@ class OwnerSecurityEnclave {
   }
 
   // Weryfikacja integralności cyfrowego podpisu twórcy
+  /** @param {string | null | undefined} signatureToCheck */
   verifySignature(signatureToCheck) {
     return signatureToCheck === this.ownerProfile.creatorSignature;
   }

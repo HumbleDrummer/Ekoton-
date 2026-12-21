@@ -6,6 +6,7 @@ import * as THREE from 'three';
 const TETHER_SEGMENTS = 28;
 const PARTICLE_COUNT = 10;
 
+/** @param {any} scene */
 export function createQuantum3DBridge(scene) {
   const group = new THREE.Group();
   group.name = 'EkotoneQuantum3DBridge';
@@ -82,6 +83,10 @@ export function createQuantum3DBridge(scene) {
 
   const midTmp = new THREE.Vector3();
 
+  /**
+   * @param {any} telemetry
+   * @param {number} defaultHex
+   */
   function resolveStateHex(telemetry, defaultHex) {
     if (telemetry.healthStatus === 'DECOHERING') return 0xef4444;
     if (telemetry.collapsed && telemetry.collapseOutcome) {
@@ -91,6 +96,14 @@ export function createQuantum3DBridge(scene) {
     return defaultHex;
   }
 
+  /**
+   * @param {number} dt
+   * @param {number} elapsedTime
+   * @param {any} ekotonePos
+   * @param {any} puffikPos
+   * @param {boolean} puffikVisible
+   * @param {any} telemetry
+   */
   function update(dt, elapsedTime, ekotonePos, puffikPos, puffikVisible, telemetry) {
     if (!telemetry || !ekotonePos) {
       group.visible = false;

@@ -34,6 +34,10 @@ export function classifyFileName(filename = '') {
   return 'Inne_Pliki';
 }
 
+/**
+ * @param {string} desiredPath
+ * @param {Set<string>} usedPathsSet
+ */
 function resolveCollisionFreePath(desiredPath, usedPathsSet) {
   if (!usedPathsSet.has(desiredPath)) {
     usedPathsSet.add(desiredPath);
@@ -56,18 +60,62 @@ function resolveCollisionFreePath(desiredPath, usedPathsSet) {
   return candidate;
 }
 
+/**
+ * @typedef {{
+ *   name: string,
+ *   relPath: string,
+ *   size: number,
+ *   lastModified: number,
+ *   sha256: string,
+ *   category: string,
+ *   fileHandle: FileSystemFileHandle | null,
+ *   parentHandle: FileSystemDirectoryHandle | null
+ * }} ScannedFileRecord
+ *
+ * @typedef {{
+ *   name: string,
+ *   fromPath: string,
+ *   toPath: string,
+ *   category: string,
+ *   size: number,
+ *   sha256: string,
+ *   action: string,
+ *   reason: string,
+ *   duplicateOf: string | null,
+ *   executed: boolean
+ * }} FileOrderPlanItem
+ *
+ * @typedef {{
+ *   id: string,
+ *   createdAt: number,
+ *   rootName: string,
+ *   sourceMode: string,
+ *   manifestHash: string,
+ *   approvalId: string | null,
+ *   approvalStatus: string,
+ *   executedAt: number | null,
+ *   stats: { totalFiles: number, moveCount: number, duplicateCount: number, keepCount: number, reclaimableBytes: number },
+ *   items: FileOrderPlanItem[]
+ * }} FileOrderPlan
+ */
+
 class FileOrderAgent {
   constructor() {
     this.rootName = 'Nie wybrano folderu';
     this.sourceMode = 'idle'; // 'idle' | 'fs_api' | 'webkitdirectory' | 'sandbox'
+    /** @type {FileSystemDirectoryHandle | null} */
     this.dirHandle = null;
-    this.scannedFiles = []; // { name, relPath, size, lastModified, sha256, category, fileRef, parentHandle }
-    this.lastPlan = null;   // { id, createdAt, rootName, approvalId, approvalStatus, executedAt, items: [...], stats: {...}, manifestHash }
+    /** @type {ScannedFileRecord[]} */
+    this.scannedFiles = [];
+    /** @type {FileOrderPlan | null} */
+    this.lastPlan = null;
     this.statusMessage = 'Gotowy do skanowania folderu lokalnego lub uruchomienia audytu próbnego.';
     this.scanning = false;
+    /** @type {Set<(snap: any) => void>} */
     this.listeners = new Set();
   }
 
+  /** @param {(snap: any) => void} fn */
   subscribe(fn) {
     if (typeof fn !== 'function') return () => {};
     this.listeners.add(fn);
@@ -89,13 +137,15 @@ class FileOrderAgent {
       const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
       return await this.scanDirectoryHandle(handle);
     } catch (err) {
-      if (err?.name === 'AbortError') {
+      const errObj = /** @type {{ name?: string, message?: string } | null | undefined} */ (err);
+      if (errObj?.name === 'AbortError') {
         return { supported: true, aborted: true };
       }
-      return { supported: true, error: err?.message || 'Nie udało się otworzyć folderu.' };
+      return { supported: true, error: errObj?.message || 'Nie udało się otworzyć folderu.' };
     }
   }
 
+  /** @param {FileSystemDirectoryHandle | null | undefined} dirHandle */
   async scanDirectoryHandle(dirHandle) {
     if (!dirHandle) return null;
     this.scanning = true;
@@ -105,17 +155,24 @@ class FileOrderAgent {
     this.statusMessage = `Trwa obliczanie skrótów SHA-256 w folderze „${this.rootName}”…`;
     this.notify();
 
+    /** @type {ScannedFileRecord[]} */
     const collected = [];
+    /**
+     * @param {FileSystemDirectoryHandle} handle
+     * @param {string} [prefix]
+     */
     const walk = async (handle, prefix = '') => {
       if (collected.length >= MAX_SCAN_FILES) return;
-      for await (const entry of handle.values()) {
+      const iterableHandle = /** @type {FileSystemDirectoryHandle & { values: () => AsyncIterable<FileSystemHandle> }} */ (handle);
+      for await (const entry of iterableHandle.values()) {
         if (collected.length >= MAX_SCAN_FILES) break;
         if (entry.kind === 'directory') {
           if (IGNORED_DIRS.has(entry.name) || entry.name === 'Duplikaty_SHA256') continue;
-          await walk(entry, prefix ? `${prefix}/${entry.name}` : entry.name);
+          await walk(/** @type {FileSystemDirectoryHandle} */ (entry), prefix ? `${prefix}/${entry.name}` : entry.name);
         } else if (entry.kind === 'file') {
           try {
-            const file = await entry.getFile();
+            const fileHandle = /** @type {FileSystemFileHandle} */ (entry);
+            const file = await fileHandle.getFile();
             const buf = await file.arrayBuffer();
             const sha256 = await computeSha256Hex(new Uint8Array(buf));
             const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
@@ -126,7 +183,7 @@ class FileOrderAgent {
               lastModified: file.lastModified || Date.now(),
               sha256,
               category: classifyFileName(entry.name),
-              fileHandle: entry,
+              fileHandle,
               parentHandle: handle
             });
           } catch {}
@@ -143,6 +200,7 @@ class FileOrderAgent {
     }
   }
 
+  /** @param {FileList | File[] | null | undefined} fileList */
   async scanFileList(fileList) {
     const files = Array.from(fileList || []).slice(0, MAX_SCAN_FILES);
     if (files.length === 0) return null;
@@ -155,6 +213,7 @@ class FileOrderAgent {
     this.statusMessage = `Indeksowanie i haszowanie SHA-256 (${files.length} plików)…`;
     this.notify();
 
+    /** @type {ScannedFileRecord[]} */
     const collected = [];
     try {
       for (const file of files) {
@@ -232,10 +291,14 @@ class FileOrderAgent {
     }
   }
 
+  /** @param {ScannedFileRecord[]} collectedFiles */
   async finalizeScanAndBuildPlan(collectedFiles) {
     this.scannedFiles = collectedFiles;
+    /** @type {Map<string, ScannedFileRecord>} */
     const seenHashes = new Map();
+    /** @type {Set<string>} */
     const usedTargetPaths = new Set();
+    /** @type {FileOrderPlanItem[]} */
     const items = [];
 
     let moveCount = 0;
@@ -290,11 +353,11 @@ class FileOrderAgent {
     );
 
     const hasMutation = moveCount > 0 || duplicateCount > 0;
-    const gate = superConsciousnessKernel.evaluatePolicyGate({
+    const gate = superConsciousnessKernel.evaluatePolicyGate(/** @type {any} */ ({
       userText: `Porządkowanie folderu ${this.rootName}: ${moveCount} przeniesień, ${duplicateCount} duplikatów`,
       riskLevel: hasMutation ? 'high' : 'low',
       action: 'organize_local_files'
-    });
+    }));
 
     let approval = null;
     if (hasMutation && gate.requiresHumanApproval) {
@@ -344,9 +407,10 @@ class FileOrderAgent {
   getSyncedApprovalStatus() {
     if (!this.lastPlan) return 'idle';
     if (this.lastPlan.executedAt) return 'executed';
-    if (!this.lastPlan.approvalId) return this.lastPlan.approvalStatus;
+    const approvalId = this.lastPlan.approvalId;
+    if (!approvalId) return this.lastPlan.approvalStatus;
     const snap = superConsciousnessKernel.getSnapshot();
-    const apr = snap.pendingApprovals.find(a => a.id === this.lastPlan.approvalId);
+    const apr = snap.pendingApprovals.find((/** @type {{ id: string, status: string }} */ a) => a.id === approvalId);
     if (apr) {
       this.lastPlan.approvalStatus = apr.status;
     }
@@ -375,6 +439,10 @@ class FileOrderAgent {
     return res;
   }
 
+  /**
+   * @param {FileSystemDirectoryHandle} rootDirHandle
+   * @param {string} relDirPath
+   */
   async ensureSubdirectoryHandle(rootDirHandle, relDirPath) {
     const parts = String(relDirPath || '').split('/').filter(Boolean);
     let curr = rootDirHandle;
