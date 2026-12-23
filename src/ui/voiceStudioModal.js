@@ -19,11 +19,19 @@ import {
 import { polishNeuroSynth } from '../sound/polishNeuroSynth.js';
 import { getLang, subscribeLang } from '../config/i18n.js';
 import { publicReleasePolicy } from '../config/publicReleasePolicy.js';
+import { renderNeuroVoiceView } from './neuroVoiceMonitorModal.js';
+import { renderSynapticPhysicsView } from './synapticPhysicsPanel.js';
 
 let modalOverlay = null;
-let activeTab = 'progression'; // 'progression' | 'tuning' | 'dictionary' | 'gemini' | 'duet' | 'backup'
+let activeTab = 'progression'; // 'progression' | 'neuro_foundation' | 'synapses' | 'tuning' | 'dictionary' | 'gemini' | 'duet' | 'backup'
 let unsubscribeVoice = null;
 let unsubscribeLang = null;
+let embeddedViewCleanup = null;
+let voiceStudioHooks = {};
+
+export function setVoiceStudioHooks(hooks = {}) {
+  voiceStudioHooks = { ...voiceStudioHooks, ...hooks };
+}
 
 // Stan lokalny zakładek
 let dictSearchQuery = '';
@@ -53,7 +61,7 @@ function esc(str) {
 }
 
 export function openVoiceStudioModal(initialTab = null) {
-  if (initialTab && ['progression', 'tuning', 'dictionary', 'gemini', 'duet', 'backup'].includes(initialTab)) {
+  if (initialTab && ['progression', 'tuning', 'dictionary', 'gemini', 'duet', 'backup', 'neuro_foundation', 'synapses'].includes(initialTab)) {
     activeTab = initialTab;
   }
 
@@ -87,6 +95,8 @@ export function openVoiceStudioModal(initialTab = null) {
 
       <nav class="vs-tab-bar" role="tablist">
         <button type="button" class="vs-tab-btn" data-tab="progression">Drabina Rozwoju</button>
+        <button type="button" class="vs-tab-btn" data-tab="neuro_foundation">Fundament Neurogłosu</button>
+        <button type="button" class="vs-tab-btn" data-tab="synapses">Synapsy Fizyki</button>
         <button type="button" class="vs-tab-btn" data-tab="tuning">Neuro-Syntezator &amp; Spektrograf</button>
         <button type="button" class="vs-tab-btn" data-tab="dictionary">Słownik Polski &amp; Nauka</button>
         <button type="button" class="vs-tab-btn" data-tab="gemini">Konwersacja Gemini</button>
@@ -144,6 +154,10 @@ function onKeyDown(e) {
 
 export function closeVoiceStudioModal() {
   stopSpectrographLoop();
+  if (embeddedViewCleanup) {
+    embeddedViewCleanup();
+    embeddedViewCleanup = null;
+  }
   if (ekotoneSpeechRecognition.isListening) {
     ekotoneSpeechRecognition.stopListening();
   }
@@ -162,6 +176,10 @@ function stopSpectrographLoop() {
 function renderContent() {
   if (!modalOverlay) return;
   stopSpectrographLoop();
+  if (embeddedViewCleanup) {
+    embeddedViewCleanup();
+    embeddedViewCleanup = null;
+  }
 
   const isEn = getLang() === 'en';
   const snap = ekotoneVoiceModule.getSnapshot();
@@ -181,6 +199,8 @@ function renderContent() {
 
   const tabLabels = {
     progression: isEn ? 'Evolution (1–5)' : 'Drabina Rozwoju (1–5)',
+    neuro_foundation: isEn ? '🧠 Neuro-Foundation' : '🧠 Fundament Neurogłosu',
+    synapses: isEn ? '⚡ Physics Synapses' : '⚡ Synapsy Fizyki',
     tuning: isEn ? 'Neuro-Synth & Scope' : 'Neuro-Syntezator & Widmo',
     dictionary: isEn ? 'Polish Lexicon' : 'Słownik Polski & Nauka',
     gemini: isEn ? 'Gemini Dialogue' : 'Konwersacja Gemini',
@@ -201,6 +221,17 @@ function renderContent() {
     case 'progression':
       bodyContainer.innerHTML = renderProgressionTab(snap, isEn);
       attachProgressionEvents(bodyContainer);
+      break;
+    case 'neuro_foundation':
+      bodyContainer.replaceChildren();
+      embeddedViewCleanup = renderNeuroVoiceView(bodyContainer, { embedded: true });
+      break;
+    case 'synapses':
+      bodyContainer.replaceChildren();
+      embeddedViewCleanup = renderSynapticPhysicsView(bodyContainer, {
+        embedded: true,
+        onGravityChange: voiceStudioHooks.onGravityChange
+      });
       break;
     case 'tuning':
       bodyContainer.innerHTML = renderTuningTab(snap, isEn);

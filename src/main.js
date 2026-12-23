@@ -28,6 +28,10 @@ import { publicReleasePolicy, isSingleFeatureQuantumDemo } from './config/public
 import { initDemoShowcase } from './ui/demoShowcase.js';
 import { t, getLang, subscribeLang, getEnvDisplayName } from './config/i18n.js';
 import { ekotoneVoiceModule } from './ai/ekotoneVoiceModule.js';
+import { openNeuroVoiceMonitorModal, toggleNeuroVoiceCompactHUD, setNeuroVoiceHooks } from './ui/neuroVoiceMonitorModal.js';
+import { toggleSynapticFloatingWindow } from './ui/synapticPhysicsPanel.js';
+import { synapticPhysicsEngine } from './ai/synapticPhysicsEngine.js';
+import { neuroVoiceTelemetry } from './ai/neuroVoiceTelemetry.js';
 import { createSpeechBubble3D } from './ui/speechBubble3D.js';
 import { ekotoneSpeechRecognition } from './ai/ekotoneSpeechRecognition.js';
 import { ekotoneDuetManager } from './ai/ekotoneDuetManager.js';
@@ -721,13 +725,24 @@ function openTerminalLazy(tab) {
   ensureTerminalModule().then((mod) => mod.openTerminal(tab)).catch(() => {});
 }
 
+setNeuroVoiceHooks({
+  onGravityChange: (g) => gpuPhysics.setGravity?.(g)
+});
+
 let _voiceStudioModPromise = null;
 function openVoiceStudioLazy() {
   if (singleFeatureQuantumDemo) return;
   if (!_voiceStudioModPromise) {
     _voiceStudioModPromise = import('./ui/voiceStudioModal.js');
   }
-  _voiceStudioModPromise.then((mod) => mod.openVoiceStudioModal()).catch(() => {});
+  _voiceStudioModPromise
+    .then((mod) => {
+      mod.setVoiceStudioHooks?.({
+        onGravityChange: (g) => gpuPhysics.setGravity?.(g)
+      });
+      mod.openVoiceStudioModal();
+    })
+    .catch(() => {});
 }
 
 let _quantumFurHudPromise = null;
@@ -752,6 +767,10 @@ function triggerSceneQuantumCollapse(source = 'hud') {
   if (sym.grantXp) {
     ekotoneVoiceModule.recordInteraction('boop', { amount: 2 });
   }
+  neuroVoiceTelemetry.recordPhysicsStimulus('quantum_collapse', {
+    velocity: 1.4,
+    bitstring: res?.bitstring
+  });
   if (_quantumFurHudPromise) {
     _quantumFurHudPromise.then((hud) => hud.flashQuantumFurHudCollapse?.()).catch(() => {});
   }
@@ -1590,6 +1609,7 @@ const demoShowcase = initDemoShowcase({
   onJoy: () => {
     creature.triggerBoop();
     boopShockwave = 1.0;
+    neuroVoiceTelemetry.recordPhysicsStimulus('pet', { velocity: 1.2 });
     if (miniCompanion.isVisible()) {
       miniCompanion.triggerMutualGreeting?.();
     }
@@ -1600,6 +1620,7 @@ const demoShowcase = initDemoShowcase({
     creature.triggerSalto('frontflip', starPos, () => {
       boopShockwave = 1.0;
     });
+    neuroVoiceTelemetry.recordPhysicsStimulus('salto', { saltoType: 'frontflip' });
     if (miniCompanion.isVisible()) {
       miniCompanion.triggerMiniPirouette?.();
     }
@@ -1611,6 +1632,7 @@ const demoShowcase = initDemoShowcase({
     envManager.setSleepMode(isSleep);
     furSystem.setSleepDim(isSleep ? 1.0 : 0.0);
     ui.setSleepModeActive(isSleep);
+    neuroVoiceTelemetry.recordPhysicsStimulus('sleep', { sleep: isSleep });
     if (hudHint) {
       hudHint.textContent = isSleep ? t('hudSleepOn') : t('hudSleepOff');
     }
@@ -1621,6 +1643,7 @@ const demoShowcase = initDemoShowcase({
     furSystem.sharedUniforms.uWindStrength.value = 2.1;
     syncMiniCompanionLighting();
     creature.triggerBoop();
+    neuroVoiceTelemetry.recordPhysicsStimulus('wave', { velocity: 2.1 });
     if (miniCompanion.isVisible()) {
       miniCompanion.triggerSummonHop?.();
     }
@@ -1638,6 +1661,7 @@ const demoShowcase = initDemoShowcase({
     if (twoCreatures) miniCompanion.triggerSummonHop?.();
     ui.setCreaturesCount?.(nextCount);
     demoShowcase?.setCreaturesCount(nextCount);
+    neuroVoiceTelemetry.recordPhysicsStimulus('creature_toggle', { count: nextCount });
     if (hudHint) {
       hudHint.textContent = twoCreatures ? t('hudTwoCreatures') : t('hudOneCreature');
     }
@@ -1671,6 +1695,7 @@ const demoShowcase = initDemoShowcase({
         cosmicCompanion.triggerCosmicDance();
       }
     });
+    neuroVoiceTelemetry.recordPhysicsStimulus('gravity', { velocity: 1.25 });
     if (miniCompanion.isVisible()) {
       miniCompanion.triggerMiniPirouette?.();
     }
@@ -1692,6 +1717,21 @@ const demoShowcase = initDemoShowcase({
   },
   onOpenCommercePortal: (tab) => {
     openCommercePortalLazy({ initialTab: tab || 'owner_setup' });
+  },
+  onOpenNeuroVoice: () => {
+    openNeuroVoiceMonitorModal('foundation');
+  },
+  onOpenSynapsesLab: () => {
+    openNeuroVoiceMonitorModal('synapses');
+  },
+  onToggleNeuroHud: () => {
+    toggleNeuroVoiceCompactHUD();
+  },
+  onToggleSynapsesFloat: () => {
+    return toggleSynapticFloatingWindow(undefined, {
+      onGravityChange: (g) => gpuPhysics.setGravity?.(g),
+      onOpenLab: () => openNeuroVoiceMonitorModal('synapses')
+    });
   },
   onCapturePostcard: () => {
     capturePostcardPNG();
@@ -1773,6 +1813,9 @@ function isEventOnUIOverlay(e) {
       e.target.closest('#ekotone-release-gate-modal') ||
       e.target.closest('#ekotone-commerce-portal-modal') ||
       e.target.closest('#ekotone-voice-studio-modal') ||
+      e.target.closest('#ekotone-neuro-voice-modal') ||
+      e.target.closest('#ekotone-neuro-voice-compact-hud') ||
+      e.target.closest('#ekotone-synaptic-floating-window') ||
       e.target.closest('#ekotone-quantum-lab-modal') ||
       e.target.closest('#ekotone-quantum-fur-hud') ||
       e.target.closest('#ekotone-shortcuts-modal'))
@@ -1880,6 +1923,7 @@ window.addEventListener('pointermove', (e) => {
       if (nowPet - lastVoiceModulePetTime >= 750) {
         lastVoiceModulePetTime = nowPet;
         ekotoneVoiceModule.recordInteraction('pet', { velocity: velLen });
+        neuroVoiceTelemetry.recordPhysicsStimulus('pet', { velocity: velLen });
       }
       if (nowPet - lastConfidencePetTime >= 850) {
         lastConfidencePetTime = nowPet;
@@ -2101,6 +2145,7 @@ window.addEventListener('pointerup', (e) => {
         boopShockwave = Math.min(1.6, 1.0 * touchSensitivity);
       }
       ekotoneVoiceModule.recordInteraction('pet', { velocity: 1.2 });
+      neuroVoiceTelemetry.recordPhysicsStimulus('pet', { velocity: 1.2 });
       if (!ekotoneVoiceModule.isSpeaking) {
         ekotoneVoiceModule.generateSpeechUtterance({ reason: 'kliknięcie stworka (boop)', category: 'pet' })
           .then((text) => {
@@ -2490,6 +2535,7 @@ function animate() {
       time: elapsedTime,
       dt,
       windStrength: simState.windStrength,
+      gravity: synapticPhysicsEngine.gravityForce,
       creatureVelocity: creature.animState.velocity,
       creatureAngularVel: creature.animState.angularVelocity,
       pointerLocalPos,

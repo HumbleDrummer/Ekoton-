@@ -1,6 +1,12 @@
 // @ts-nocheck -- TODO: migrate to strict checkJs
 // Prezentacja Edycji Publicznej GitHub (Karta Powitalna, Pasek Reakcji 3D, Tryb Kino, Pocztówki PNG)
 import { t, getLang, toggleLang, subscribeLang } from '../config/i18n.js';
+import {
+  synapticPhysicsEngine,
+  SYNAPSE_CHANNELS,
+  SYNAPTIC_MIN_WEIGHT,
+  SYNAPTIC_MAX_WEIGHT
+} from '../ai/synapticPhysicsEngine.js';
 
 const WELCOME_DISMISSED_KEY = 'ekotone_demo_welcome_dismissed_v1';
 
@@ -211,9 +217,103 @@ export function initDemoShowcase(handlers = {}) {
   furGroup.appendChild(btnPlasma);
   furGroup.appendChild(btnResetCam);
 
+  const voiceLabel = document.createElement('span');
+  voiceLabel.className = 'demo-tray-label';
+  const voiceGroup = document.createElement('div');
+  voiceGroup.className = 'demo-tray-group';
+  voiceGroup.appendChild(voiceLabel);
+
+  const btnNeuroVoice = document.createElement('button');
+  btnNeuroVoice.id = 'demo-btn-neuro-voice';
+  btnNeuroVoice.type = 'button';
+  btnNeuroVoice.className = 'demo-dock-btn demo-tray-btn is-accent whitespace-nowrap';
+  btnNeuroVoice.addEventListener('click', () => handlers.onOpenNeuroVoice?.());
+
+  const btnNeuroHud = document.createElement('button');
+  btnNeuroHud.id = 'demo-btn-neuro-hud';
+  btnNeuroHud.type = 'button';
+  btnNeuroHud.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+  btnNeuroHud.addEventListener('click', () => handlers.onToggleNeuroHud?.());
+
+  const btnSynapsesFloat = document.createElement('button');
+  btnSynapsesFloat.id = 'demo-btn-synapses-float';
+  btnSynapsesFloat.type = 'button';
+  btnSynapsesFloat.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+  btnSynapsesFloat.addEventListener('click', () => {
+    const active = Boolean(handlers.onToggleSynapsesFloat?.());
+    btnSynapsesFloat.classList.toggle('is-active', active);
+    btnSynapsesFloat.setAttribute('aria-pressed', String(active));
+  });
+
+  const btnSynapsesLab = document.createElement('button');
+  btnSynapsesLab.id = 'demo-btn-synapses-lab';
+  btnSynapsesLab.type = 'button';
+  btnSynapsesLab.className = 'demo-dock-btn demo-tray-btn whitespace-nowrap';
+  btnSynapsesLab.addEventListener('click', () => handlers.onOpenSynapsesLab?.());
+
+  voiceGroup.appendChild(btnNeuroVoice);
+  voiceGroup.appendChild(btnNeuroHud);
+  voiceGroup.appendChild(btnSynapsesFloat);
+  voiceGroup.appendChild(btnSynapsesLab);
+
+  // Compact single-row quick synapse weight sliders inside #demo-play-tray
+  const synapseRow = document.createElement('div');
+  synapseRow.className = 'demo-tray-group demo-synapse-tray-row';
+  const synapseLabel = document.createElement('span');
+  synapseLabel.className = 'demo-tray-label';
+  synapseRow.appendChild(synapseLabel);
+
+  /** @type {Record<string, { slider: HTMLInputElement, pct: HTMLElement, nameEl: HTMLElement }>} */
+  const traySynapseRefs = {};
+  for (const ch of SYNAPSE_CHANNELS) {
+    const chip = document.createElement('label');
+    chip.className = 'demo-synapse-chip';
+    chip.style.setProperty('--syn-color', ch.color);
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'demo-synapse-name';
+    nameEl.textContent = `${ch.icon} ${getLang() === 'en' ? ch.shortEn : ch.shortPl}`;
+
+    const slider = document.createElement('input');
+    slider.id = `demo-tray-synapse-${ch.id}`;
+    slider.className = 'demo-synapse-slider';
+    slider.type = 'range';
+    slider.min = String(SYNAPTIC_MIN_WEIGHT);
+    slider.max = String(SYNAPTIC_MAX_WEIGHT);
+    slider.step = '0.05';
+    slider.setAttribute('aria-label', `${ch.labelPl} synapse weight`);
+    slider.style.accentColor = ch.color;
+    slider.addEventListener('input', () => {
+      synapticPhysicsEngine.setWeight(ch.id, Number(slider.value), true);
+    });
+
+    const pct = document.createElement('span');
+    pct.id = `demo-tray-synapse-pct-${ch.id}`;
+    pct.className = 'demo-synapse-pct font-mono tabular-nums';
+    pct.textContent = '100%';
+
+    chip.append(nameEl, slider, pct);
+    synapseRow.appendChild(chip);
+    traySynapseRefs[ch.id] = { slider, pct, nameEl };
+  }
+
+  const unsubSynapses = synapticPhysicsEngine.subscribe((snap) => {
+    for (const ch of SYNAPSE_CHANNELS) {
+      const ref = traySynapseRefs[ch.id];
+      if (!ref) continue;
+      const w = snap.weights[ch.id] ?? 1.0;
+      if (document.activeElement !== ref.slider) {
+        ref.slider.value = String(w);
+      }
+      ref.pct.textContent = `${Math.round(w * 100)}%`;
+    }
+  });
+
   playTray.appendChild(sceneGroup);
   playTray.appendChild(trickGroup);
   playTray.appendChild(furGroup);
+  playTray.appendChild(voiceGroup);
+  playTray.appendChild(synapseRow);
   document.body.appendChild(playTray);
 
   const syncMoreBtn = () => {
@@ -393,6 +493,16 @@ export function initDemoShowcase(handlers = {}) {
       el.textContent = t(labelKey, lang);
     });
     btnResetCam.textContent = t('dockResetCam', lang);
+    voiceLabel.textContent = lang === 'en' ? 'Voice:' : 'Głos:';
+    btnNeuroVoice.textContent = t('dockNeuroVoice', lang);
+    btnNeuroHud.textContent = t('dockNeuroHud', lang);
+    btnSynapsesFloat.textContent = t('dockSynapsesFloat', lang);
+    btnSynapsesLab.textContent = t('dockSynapsesLab', lang);
+    synapseLabel.textContent = t('dockTraySynapses', lang);
+    for (const ch of SYNAPSE_CHANNELS) {
+      const ref = traySynapseRefs[ch.id];
+      if (ref) ref.nameEl.textContent = `${ch.icon} ${lang === 'en' ? ch.shortEn : ch.shortPl}`;
+    }
     btnOwnerPortal.textContent = t('dockOwnerPortal', lang);
     btnOwnerPortal.title = lang === 'en'
       ? 'Open Licenses & EKOTONE OWNER SETUP'
@@ -528,6 +638,7 @@ export function initDemoShowcase(handlers = {}) {
         delete document.body.dataset.cinemaManaged;
       }
       unsubLang?.();
+      unsubSynapses?.();
       window.removeEventListener('keydown', onKeyDown);
       if (toastDismissTimer) clearTimeout(toastDismissTimer);
       poseDock.remove();

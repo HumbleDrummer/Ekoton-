@@ -17084,7 +17084,9 @@ body.single-feature-quantum-demo .postcard-toast {
 
 body.cinema-mode-active #demo-play-tray,
 body.cinema-mode-active #demo-btn-owner-portal,
-body.cinema-mode-active #ekotone-quantum-fur-hud {
+body.cinema-mode-active #ekotone-quantum-fur-hud,
+body.cinema-mode-active #ekotone-neuro-voice-compact-hud,
+body.cinema-mode-active #ekotone-synaptic-floating-window {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -17197,6 +17199,47 @@ body.cinema-mode-active #ekotone-quantum-fur-hud {
   font-variant-numeric: tabular-nums;
 }
 
+.demo-synapse-tray-row {
+  width: 100%;
+  justify-content: center;
+  gap: 6px 10px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(51, 65, 85, 0.55);
+}
+
+.demo-synapse-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(51, 65, 85, 0.75);
+  font-size: 10.5px;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.demo-synapse-name {
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.demo-synapse-slider {
+  width: 58px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.demo-synapse-pct {
+  min-width: 32px;
+  text-align: right;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--syn-color, #38bdf8);
+}
+
 body.single-feature-quantum-demo .qfh-dock {
   bottom: 14px;
 }
@@ -17227,6 +17270,30 @@ body.single-feature-quantum-demo .qfh-dock {
   .demo-play-tray .demo-dock-btn {
     min-height: 44px;
     padding: 6px 10px;
+  }
+
+  .demo-synapse-tray-row {
+    justify-content: flex-start;
+  }
+
+  .demo-synapse-chip {
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  .demo-synapse-slider {
+    width: 72px;
+    height: 24px;
+  }
+
+  #ekotone-synaptic-floating-window {
+    top: auto !important;
+    bottom: 112px !important;
+    right: 8px !important;
+    left: 8px !important;
+    width: auto !important;
+    max-height: 48vh;
+    overflow-y: auto;
   }
 
   .demo-owner-fab {

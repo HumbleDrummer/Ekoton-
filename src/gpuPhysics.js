@@ -219,6 +219,7 @@ export function createGPUFurPhysics(renderer) {
     time,
     dt,
     windStrength,
+    gravity,
     creatureVelocity,
     creatureAngularVel,
     pointerLocalPos,
@@ -236,6 +237,9 @@ export function createGPUFurPhysics(renderer) {
     vUni.uTime.value = time;
     vUni.uDelta.value = dt;
     vUni.uWindStrength.value = windStrength;
+    if (Number.isFinite(gravity)) {
+      vUni.uGravity.value = Math.max(0.5, Math.min(6.0, gravity));
+    }
     vUni.uCreatureVelocity.value.copy(creatureVelocity);
     vUni.uCreatureAngularVel.value.copy(creatureAngularVel);
     vUni.uPointerLocalPos.value.copy(pointerLocalPos);
@@ -251,8 +255,20 @@ export function createGPUFurPhysics(renderer) {
     return gpuCompute.getCurrentRenderTarget(posVariable).texture;
   }
 
+  function setGravity(value) {
+    if (velVariable?.material?.uniforms?.uGravity && Number.isFinite(value)) {
+      velVariable.material.uniforms.uGravity.value = Math.max(0.5, Math.min(6.0, value));
+    }
+  }
+
+  function getGravity() {
+    return velVariable?.material?.uniforms?.uGravity?.value ?? 2.8;
+  }
+
   return {
     step,
+    setGravity,
+    getGravity,
     get isGPGPUActive() {
       return isGPGPUActive;
     },

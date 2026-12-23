@@ -149,6 +149,41 @@ async function runE2E() {
     await page.waitForSelector('#demo-btn-plasma.is-active', { timeout: 20000 });
     assert.equal(await page.locator('#demo-btn-plasma').getAttribute('aria-pressed'), 'true', 'Plasma toggle must reactivate');
     await page.keyboard.press('KeyR');
+
+    // Verify Neuro-Voice Foundation button in play tray opens laboratory modal
+    await page.click('#demo-btn-neuro-voice', { timeout: 15000 });
+    await page.waitForSelector('#ekotone-neuro-voice-modal', { state: 'visible', timeout: 10000 });
+    const hasPhonemeSelect = await page.locator('#neuro-voice-select-phoneme').isVisible();
+    assert.equal(hasPhonemeSelect, true, 'Neuro-voice modal must display phoneme selector');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#ekotone-neuro-voice-modal', { state: 'detached', timeout: 10000 });
+
+    // Verify compact tray synapse slider updates % and syncs with floating Synapsy Fizyki 3D window
+    await page.locator('#demo-tray-synapse-wind').evaluate((el) => {
+      const inp = /** @type {HTMLInputElement} */ (el);
+      inp.value = '1.75';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForTimeout(80);
+    const trayWindPct = await page.locator('#demo-tray-synapse-pct-wind').textContent();
+    assert.equal(trayWindPct, '175%', `Tray wind synapse pct must update to 175%, got: ${trayWindPct}`);
+
+    await page.click('#demo-btn-synapses-float', { force: true, timeout: 15000 });
+    await page.waitForSelector('#ekotone-synaptic-floating-window', { state: 'visible', timeout: 10000 });
+    const floatWindPct = await page.locator('#synaptic-float-pct-wind').textContent();
+    assert.equal(floatWindPct, '175%', `Floating window wind pct must stay synced at 175%, got: ${floatWindPct}`);
+    await page.click('#synaptic-float-close', { force: true, timeout: 10000 });
+    await page.waitForSelector('#ekotone-synaptic-floating-window', { state: 'detached', timeout: 10000 });
+
+    // Verify Synapsy Lab button opens Neuro-Voice modal on Synapsy Fizyki tab
+    await page.click('#demo-btn-synapses-lab', { force: true, timeout: 15000 });
+    await page.waitForSelector('#ekotone-neuro-voice-modal', { state: 'visible', timeout: 10000 });
+    assert.equal(await page.locator('#synapse-weight-wind').isVisible(), true, 'Synapsy Fizyki tab must show wind weight slider');
+    assert.equal(await page.locator('#synapse-hebbian-toggle').isVisible(), true, 'Synapsy Fizyki tab must show Hebbian toggle');
+    assert.equal(await page.locator('#synapse-gravity-force').isVisible(), true, 'Synapsy Fizyki tab must show Fur Gravity slider');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#ekotone-neuro-voice-modal', { state: 'detached', timeout: 10000 });
+
     await page.click('#demo-btn-more', { timeout: 20000 });
     await page.waitForSelector('#demo-play-tray', { state: 'hidden', timeout: 20000 });
 

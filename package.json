@@ -16,7 +16,7 @@
     "local": "vite build && node server.js",
     "build:pages": "PUBLIC_RELEASE_MODE=true vite build",
     "verify": "npm run lint && npm test && npm run build",
-    "test": "node tests/voiceModule.test.mjs && node tests/quantumModule.test.mjs && node tests/localModelBridgeSecurity.test.mjs",
+    "test": "node tests/voiceModule.test.mjs && node tests/quantumModule.test.mjs && node tests/localModelBridgeSecurity.test.mjs && node tests/neuroVoiceTelemetry.test.mjs && node tests/synapticPhysics.test.mjs",
     "test:e2e": "node tests/e2eUiSmoke.mjs"
   },
   "dependencies": {
